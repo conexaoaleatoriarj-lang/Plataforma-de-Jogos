@@ -71,6 +71,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .selo{display:flex;align-items:center;gap:12px;min-height:48px}
 .selo input{width:26px;height:26px;accent-color:var(--cor-secundaria)}
 .codigo{font:700 1.1rem ui-monospace,Menlo,monospace;text-align:center;padding:14px;border-radius:16px;background:rgba(0,0,0,.35);border:1px dashed var(--cor-secundaria);margin:8px 0}
+.termo{max-height:46vh;overflow:auto;padding:14px;border-radius:14px;background:rgba(0,0,0,.3);margin:8px 0;font-size:.92rem}
+code{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -83,9 +85,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
   <div class="grade" id="grade"></div>
   <details>
     <summary>🔐 Código anti-manipulação</summary>
-    <p>Cada sorteio recebe um código sequencial com número da rodada, dia, data e hora (horário de Brasília). O grupo confere que a pergunta saiu na hora e na ordem. O número reinicia todo dia.</p>
+    <p>Cada sorteio recebe um código sequencial com número da rodada, data e hora (horário de Brasília). O grupo confere que a pergunta saiu na hora e na ordem. O número reinicia todo dia.</p>
     <label class="selo"><input type="checkbox" id="seloAuto" checked> Inserir código em todos os sorteios</label>
-    <div class="codigo" id="codigoAvulso">#00 - --- - --/-- - --:--</div>
+    <div class="codigo" id="codigoAvulso">#00 - --/-- - --:--</div>
     <div class="linha"><button class="btn" id="gerarCodigo">🔑 Gerar código</button><button class="btn ghost" id="copiarCodigo">📋 Copiar</button></div>
     <button class="btn ghost" id="zerarCodigo">🔄 Zerar contagem do dia</button>
   </details>
@@ -118,137 +120,184 @@ const IMG = {"entrevista": "data:image/webp;base64,UklGRuCGAABXRUJQVlA4WAoAAAAQA
 /* ===== 2) BANCO DE PERGUNTAS (edite ou acrescente textos nas listas) ===== */
 const PERGUNTAS = {
  "entrevista": [
-  "Qual é a sua mania mais estranha que ninguém entende?",
-  "Como sua família descreveria você em uma palavra?",
-  "Quem é seu melhor amigo(a) e como vocês se conheceram?",
-  "Qual é o prato da sua família que nunca falha na mesa?",
-  "Qual é o seu maior defeito assumido?",
-  "O que você faz quando está sozinho(a) em casa e ninguém vê?",
-  "Qual é a história mais engraçada da sua família?",
-  "Que apelido você já teve e de onde ele veio?",
-  "Qual é a sua maior qualidade segundo os seus amigos?",
-  "Qual hábito seu irrita quem mora com você?",
-  "Qual foi o rolê mais marcante que você já fez com amigos?",
-  "Qual música não pode faltar na sua playlist?",
-  "Você acorda cedo ou vira a noite? Conte como é a sua rotina.",
-  "Qual tradição de família você quer manter para sempre?",
-  "O que mais tira você do sério?",
-  "Qual profissão você teria se dinheiro não fosse problema?",
-  "Qual é o seu lugar favorito no Rio e por quê?",
-  "Quem mais inspira você na vida?",
-  "Qual é o seu maior medo bobo?",
-  "Que talento escondido você tem?",
-  "Como é um domingo perfeito para você?",
-  "Qual conselho de família você nunca esqueceu?",
-  "O que um amigo precisa ter para ganhar a sua confiança?",
-  "Qual é a sua birra de comida?",
-  "Se a sua vida virasse novela, qual seria o título?"
+  "Como você se definiria em apenas 1 palavra? ✨",
+  "Qual é a sua maior qualidade e por quê?",
+  "O que as pessoas costumam pensar de você à primeira vista? 🎭",
+  "Qual foi a decisão mais importante que você já tomou na vida até hoje? 🧭",
+  "Se pudesse voltar no tempo, o que faria de diferente? ⏳",
+  "Quem é a pessoa da sua família que mais te inspira e por quê? ❤️",
+  "Qual é o nome da sua 1ª namorada de infância? 🧸",
+  "Qual comida ou receita você mais gosta? 🍲",
+  "Você puxou mais tranquilo ou bagunceiro? 🧬",
+  "Você é de criar histórias engraçadas ou é mais sério no dia a dia? 😂",
+  "Que tipo de amigo(a) você é no rolê?",
+  "O que uma pessoa precisa ter (ou fazer) pra ganhar a sua amizade de verdade? 🔒",
+  "Qual foi o rolê mais inesquecível que você já foi com seus amigos? 🍻",
+  "O que você NÃO tolera de jeito nenhum em uma amizade? 🚫",
+  "Você prefere ter poucos amigos muito próximos ou uma galera grande sempre por perto? 👥",
+  "Qual é aquela mania estranha que você tem e quase ninguém sabe? 🤫",
+  "O que te tira do sério em questão de segundos no dia a dia? 😤",
+  "Qual é o seu ritual obrigatório do dia? ⏰",
+  "Você tem alguma superstição ou toque (tipo conferir a porta 3 vezes ou volume da TV em número par)? 🔢",
+  "Qual tipo de música você ouve para levantar o astral? 🎶",
+  "O que seria um domingo perfeito pra você? ☀️",
+  "Qual é um sonho ou meta que você quer muito realizar nos próximos anos? 🎯",
+  "Se dinheiro não fosse problema hoje, o que você faria o dia inteiro? 💸",
+  "Qual lugar do mundo você ainda faz questão de conhecer? ✈️",
+  "O que você espera encontrar no grupo? 💬❤️",
+  "Qual seu maior defeito? Explica um pouco rsrs…",
+  "Que tipo de amigo você é?",
+  "Qual tipo de pessoa te chama mais atenção?",
+  "Você se considera sonhador(a)?",
+  "Subir uma montanha, fazer trilha ou ir ao parque?",
+  "Parque de diversões ou cinema?",
+  "Ir à praia ou ir ao shopping?",
+  "Como está se sentindo fazendo essa entrevista?",
+  "Amar ou ser amado(a)?",
+  "Um arrependimento?",
+  "O que você não suporta?",
+  "O que é felicidade pra você?",
+  "O que você gostaria de ser?",
+  "Um pesadelo?",
+  "Tem filhos? Quantos?",
+  "Já foi casado(a)? Por quantos anos?",
+  "Já traiu em um relacionamento?",
+  "Já foi traído(a) em um relacionamento?",
+  "Você adora o quê?",
+  "Eu finjo que gosto, mas na verdade…?",
+  "Minha maior mentira recente foi…?",
+  "Se ninguém estivesse olhando, eu agora…",
+  "O que eu mais julgo nos outros, mas também faço?",
+  "Um ritmo musical",
+  "Um cantor ou cantora?"
  ],
  "roleta": [
-  "Qual parte do seu corpo você acha mais sexy?",
-  "O que te faz perder o fôlego na hora H?",
-  "Você prefere pegada forte ou mais carinhosa?",
-  "Qual roupa (ou falta dela) te deixa mais atraente?",
-  "Luz acesa, meia-luz ou tudo no escuro?",
-  "Você gosta de receber mordidinhas? Onde?",
-  "Qual elogio na hora H te deixa com mais vontade?",
-  "Você é mais dominador(a) ou gosta de ser dominado(a)?",
-  "Qual parte do corpo de outra pessoa chama sua atenção primeiro?",
-  "Beijo no pescoço: ponto fraco ou indiferente?",
-  "Qual foi o lugar mais inusitado onde você já ficou com alguém?",
-  "Já ficou com alguém aqui do grupo? (Não precisa citar nomes... ou precisa?)",
-  "Você já mandou foto sensual hoje ou essa semana?",
-  "Qual sua posição favorita?",
-  "Prefere algo rápido e intenso ou demorado e cheio de preliminares?",
-  "Já ficou com alguém no primeiro encontro sem nem saber o sobrenome?",
-  "Você curte usar acessórios, fantasias ou brinquedos?",
-  "Qual música não pode faltar numa playlist pra esquentar o clima?",
-  "Já fez algo escondido em festa ou rolê?",
-  "Você prefere provocar ou ser provocado(a)?",
-  "Com quem da lista da brincadeira você teria uma noite sem compromisso?",
-  "Qual fetiche você tem muita vontade de realizar?",
-  "Você topa banho a dois?",
-  "O que é proibido faltar na cama pra você?",
-  "Você já fingiu prazer alguma vez?",
-  "Prefere provocar por mensagem durante o dia ou partir direto pra ação à noite?",
-  "Qual foi a maior loucura que você já fez por tesão?",
-  "Você gosta de puxão de cabelo?",
-  "Se pudesse escolher uma pessoa da lista pra ficar presa no elevador por 1 hora, quem seria?",
-  "Você se considera bom(a) de cama? Dê uma nota de 0 a 10.",
-  "Qual fantasia você nunca contou pra ninguém?",
-  "Você gosta de assistir ou ser assistido(a)?",
-  "O que te broxa na hora H?",
-  "Você curte sexo matinal ou prefere de madrugada?",
-  "Já ficou com duas pessoas no mesmo dia/rolê?",
-  "Você gosta de falar sacanagem na hora H?",
-  "Prefere beijo lento e molhado ou beijo intenso e rápido?",
-  "Qual parte do corpo você mais gosta que toquem em você?",
-  "Já acordou alguém (ou foi acordado) de um jeito bem animado?",
-  "Você topa ménage?",
-  "Qual é o seu maior ponto fraco no corpo?",
-  "Você prefere ficar por cima ou por baixo?",
-  "Já mandou mensagem ou foto picante pra pessoa errada?",
-  "O que você faria se a pessoa que você mais acha atraente no grupo estivesse na sua frente agora?",
-  "Você gosta de marcas (arranhões, chupões) ou prefere sem rastros?",
-  "Qual foi a melhor experiência íntima da sua vida até hoje?",
-  "Você prefere preliminares longas ou ir direto ao ponto?",
-  "Tem alguém na lista da brincadeira que você tem curiosidade de saber como beija?",
-  "Qual roupa íntima (cor/estilo) você está usando agora?",
-  "De 0 a 10, qual o seu nível de fogo hoje?"
+  "Qual parte do seu corpo você acha mais sexy? 🔥",
+  "O que te faz perder o fôlego na hora H? 😮‍💨",
+  "Você prefere pegada forte ou mais carinhosa? ✋",
+  "Qual roupa (ou falta dela) te deixa mais atraente? 👙",
+  "Luz acesa, meia-luz ou tudo no escuro? 💡",
+  "Você gosta de receber mordidinhas? Onde? 🫦",
+  "Qual elogio na hora H te deixa com mais vontade? 🗣",
+  "Você é mais dominador(a) ou gosta de ser dominado(a)? ⛓️",
+  "Qual parte do corpo de outra pessoa chama sua atenção primeiro? 👀",
+  "Beijo no pescoço: ponto fraco ou indiferente? 💋",
+  "Qual foi o lugar mais inusitado onde você já ficou com alguém? 📍",
+  "Já ficou com alguém aqui do grupo? (Não precisa citar nomes... ou precisa?) 👀",
+  "Você já mandou foto sensual hoje ou essa semana? 📸",
+  "Qual sua posição favorita? 🔄",
+  "Prefere algo rápido e intenso ou demorado e cheio de preliminares? ⏳",
+  "Já ficou com alguém no primeiro encontro? 🤫",
+  "Você curte usar acessórios, fantasias ou brinquedos? 🎭",
+  "Qual música não pode faltar numa playlist pra esquentar o clima? 🎶",
+  "Já fez algo escondido em festa ou rolê? 🎉",
+  "Você prefere provocar ou ser provocado(a)? 😈",
+  "Com quem da lista da brincadeira você teria uma noite sem compromisso? 🔥",
+  "Qual fetiche você tem muita vontade de realizar? 💭",
+  "Você topa banho a dois? 🚿",
+  "O que é proibido faltar na cama pra você? 🛏",
+  "Você já fingiu prazer alguma vez? 🎭",
+  "Prefere provocar por mensagem durante o dia ou partir direto pra ação à noite? 📱",
+  "Qual foi a maior loucura que você já fez por tesão? 🤯",
+  "Você gosta de puxão de cabelo? 💆",
+  "Se pudesse escolher uma pessoa da lista pra ficar presa no elevador por 1 hora, quem seria? 🛗",
+  "Você se considera bom(a) de cama? Dê uma nota de 0 a 10. ⭐",
+  "Qual fantasia você nunca contou pra ninguém? 🤐",
+  "Você gosta de assistir ou ser assistido(a)? 🎥",
+  "O que te broxa na hora H? 🧊",
+  "Você curte sexo matinal ou prefere de madrugada? 🌅🌙",
+  "Já ficou com duas pessoas no mesmo dia/rolê? ✌️",
+  "Você gosta de falar sacanagem na hora H? 🔥",
+  "Prefere beijo lento e molhado ou beijo intenso e rápido? 👅",
+  "Qual parte do corpo você mais gosta que toquem em você? 👐",
+  "Já acordou alguém (ou foi acordado) de um jeito bem animado? ⏰",
+  "Você topa ménage? 🌶",
+  "Qual é o seu maior ponto fraco no corpo? 🎯",
+  "Você prefere ficar por cima ou por baixo? ⬆️⬇️",
+  "Já mandou mensagem ou foto picante pra pessoa errada? 😱",
+  "O que você faria se a pessoa que você mais acha atraente no grupo estivesse na sua frente agora? 🛋",
+  "Você gosta de marcas (arranhões, chupões) ou prefere sem rastros? 🐾",
+  "Qual foi a melhor experiência íntima da sua vida até hoje? 🏆",
+  "Você prefere preliminares longas ou ir direto ao ponto? 🚀",
+  "Tem alguém na lista da brincadeira que você tem curiosidade de saber como beija? 💋",
+  "Qual roupa íntima (cor/estilo) você está usando agora? 🩲",
+  "De 0 a 10, qual o seu nível de fogo hoje? 🔥🌡"
  ],
  "detetive": [
-  "Qual a cor da roupa que o(a) [Nome] tá usando agora? 👕",
-  "Ele(a) tá deitado(a), sentado(a) ou em pé neste exato momento? 🛋",
-  "Quanto % de bateria tem no celular dele(a) agora? 🔋 (ganha quem chegar mais perto)",
-  "Ele(a) tá descalço(a), de meia ou de chinelo/sapato? 👣",
-  "Qual foi a última coisa que ele(a) comeu ou bebeu hoje? 🥤",
-  "Qual a fruta favorita do(a) [Nome]? 🍓",
+  "Qual a cor da roupa que o(a) [Nome] tá vestindo agora? 👕",
+  "Onde ele(a) está neste momento? Ex.: casa, ônibus, carro 🛋",
+  "Qual foi a última coisa que ele(a) comeu ou bebeu hoje? 🍽",
+  "Qual a cor do cabelo dele(a)?",
+  "Ele(a) tá descalço(a), de chinelo, tênis ou sapato? 👣",
+  "Qual a fruta que o(a) [Nome] mais gosta? 🍓",
+  "Qual a cor favorita dele(a)? 🎨",
   "Ele(a) prefere doce ou salgado? 🍫🍕",
-  "Qual o sabor de pizza favorito dele(a)? 🍕",
-  "Qual comida ele(a) NÃO come de jeito nenhum? 🤢",
-  "Café, refrigerante, suco ou água: qual é o vício dele(a)? ☕",
-  "Qual a cor favorita do(a) [Nome]? 🎨",
-  "Qual o estilo de música que ele(a) mais ouve? 🎵",
-  "Ele(a) prefere frio ou calor? ❄️☀️",
-  "Praia, piscina ou ficar em casa debaixo das cobertas? 🏖",
-  "Qual animal de estimação ele(a) tem (ou gostaria de ter)? 🐶",
-  "Ele(a) é do time que dorme cedo ou vara a madrugada? 🦉",
-  "Qual aplicativo ele(a) mais usa no celular (tirando o WhatsApp)? 📱",
-  "Ele(a) é mais caseiro(a) ou gosta de sair todo fim de semana? 🍻",
+  "Qual o estilo de música favorito dele(a)? 🎵",
+  "Praia ou piscina / frio ou calor? ☀️❄️",
+  "Qual tipo de pessoa chama mais a atenção dele(a)?",
+  "O que conquista o Alvo mais rápido: humor, beleza ou inteligência?",
+  "Qual seria o encontro perfeito para ele(a)?",
+  "Ele(a) prefere receber carinho em público ou em particular?",
+  "Qual atitude faz o Alvo perder o interesse em alguém?",
+  "Ele(a) prefere uma pessoa misteriosa ou alguém que fala tudo?",
+  "O que ele(a) faria se recebesse uma mensagem de um(a) ex hoje?",
+  "O Alvo é mais de observar ou de participar da resenha?",
+  "Ele(a) costuma perdoar rápido ou guardar ressentimento?",
+  "Com o que ele(a) trabalha?",
   "Costuma chegar atrasado(a) ou é super pontual? ⏰",
   "Qual é a maior mania estranha que ele(a) tem? 🤪",
   "Qual o filme, série ou novela favorito(a) dele(a)? 🍿",
   "Qual o destino de viagem dos sonhos do(a) [Nome]? ✈️",
   "Qual o signo dele(a)? ♈",
-  "Ele(a) prefere receber áudio ou texto no WhatsApp? 🎧",
-  "Se ganhasse na loteria hoje, qual seria a primeira coisa que ele(a) compraria? 💸"
+  "Qual o time dele(a) de coração? ⚽",
+  "Em uma discussão, ele(a) toma partido ou é neutro(a)?",
+  "Ele(a) é mais calmo(a) ou mais nervoso(a)?",
+  "Ele(a) tem cara de quem mente ou é verdadeiro(a)?",
+  "Qual o sabor de pizza favorito dele(a)? 🍕",
+  "Qual comida ele(a) NÃO come de jeito nenhum? 🤢",
+  "Café, refrigerante, suco ou água: qual é o vício dele(a)? ☕"
  ],
  "raiox": [
-  "E aí, essa foto merece biscoito?",
-  "O(A) escolhido(a) é bonito(a)?",
-  "O look dessa foto tá aprovado?",
-  "É gente boa ou só tem cara?",
-  "Você pegaria ou apresentaria pra família?",
-  "A foto combina com o perfil?",
-  "O sorriso (ou a pose) passa confiança?",
-  "Essa foto tem cara de quem curte um rolê?",
-  "O cenário da foto é bom?",
-  "A foto parece recente?",
-  "Parece pessoa que chega no horário?",
-  "Parece ter bom humor?",
-  "Daria um bom amigo(a) de resenha?",
-  "Seria boa companhia para um show?",
-  "Parece quem manda áudio longo?",
-  "Merece um elogio pela foto?",
-  "Faria sucesso como capa de revista?",
-  "A foto está bem enquadrada?",
-  "O estilo é mais praia ou mais balada? (👍 praia · 👎 balada)",
-  "Parece uma pessoa tranquila?",
-  "Tem alma de DJ do grupo?",
-  "Você convidaria para o próximo rolê?",
-  "A foto passa simpatia?",
-  "Trocaria a foto por uma mais divertida?",
-  "No geral: nota 10?"
+  "Essa FOTO vale um biscoito? 🍪",
+  "Ele(a) tem físico do seu gosto? 📐",
+  "Você sairia com ele(a) na praia com essa roupa? 📱",
+  "Tem cara que apronta ou cara de santinho(a)? 🌴",
+  "Essa foto merece ir para a sua galeria? 🖼",
+  "Usou filtro demais ou tá natural? ✨",
+  "O(a) [Nome] é bonito(a)? 😍",
+  "O sorriso dessa foto convenceu? 😁",
+  "O olhar nessa foto tá atraente? 👀",
+  "Pessoalmente é igual ou a foto deu uma ajudada? 🤫",
+  "Tem cara de quem faz sucesso no PV? 📩",
+  "Essa pessoa tem o \"molho\" (charme)? 🌶",
+  "O look / estilo dessa foto tá aprovado? 👕",
+  "O cabelo / visual tá em dia? 💇",
+  "Passa uma vibe de quem tem bom gosto? 😎",
+  "A pose ficou natural ou forçada? 🧍",
+  "Tem cara de quem demora horas pra se arrumar? ⏰",
+  "Se fosse um modelo, você contratava? 📸",
+  "É gente boa mesmo ou só tem cara? 🤝",
+  "Tem cara de ser a pessoa mais engraçada do rolê? 😂",
+  "Parece ser uma pessoa calma ou estressada? 🧘",
+  "Passa confiança pra guardar um segredo? 🤐",
+  "Tem cara de quem sumiria do rolê sem avisar? 👻",
+  "Parece ser uma pessoa fácil de lidar no dia a dia? ☀️",
+  "Você pegaria? 🔥",
+  "Você apresentaria pra família? 💍",
+  "Dá pra confiar se disser \"só vou tomar uma\"? 🍻",
+  "Tem cara de quem já iludiu muita gente? 💔",
+  "Você chamaria pra ser sua dupla em um rolê? 🧟",
+  "No geral, o perfil dele(a) tá aprovado pelo grupo? 🏆",
+  "Tem cara de quem come muito no rolê? 🍔",
+  "Parece fiel? 💕",
+  "Ostenta muito? 💃",
+  "Tem cara de quem paga conta no rolê? 💸",
+  "Essa boca já beijou muito? 😉",
+  "Parece estar em um relacionamento sério? 💏",
+  "Tem cara de ficante premium? 😏",
+  "Gosta de aventuras? 🏞",
+  "Parece ser da turma do \"bora\"? 😄",
+  "Parece ser reservado? 🤐"
  ],
  "aleatoria": [
   "Qual foi a última música que você ouviu hoje?",
@@ -277,134 +326,145 @@ const PERGUNTAS = {
   "Que desafio você propõe para o grupo hoje?",
   "Qual é a sua melhor lembrança com amigos?"
  ],
- "barracoExtra": [
-  "Vocês trocariam telefone para marcar outro rolê?",
-  "Você chamaria essa pessoa para sair só vocês dois?",
-  "Vocês dividiriam uma porção no bar?",
-  "Você daria carona para essa pessoa?",
-  "Vocês dançariam juntos no show?",
-  "Você apresentaria essa pessoa para a sua família?",
-  "Rolaria um jantar a dois?",
-  "Você contaria um segredo para essa pessoa?",
-  "Vocês viajariam juntos?",
-  "Vocês curtiriam um carnaval inteiro juntos?",
-  "Você pagaria a conta dessa pessoa no happy hour?",
-  "Rolaria uma foto juntos no final do rolê?",
-  "Você daria um abraço de despedida bem demorado?",
-  "Você sentiria ciúme se essa pessoa saísse com outra?",
-  "Vocês cantariam juntos no karaokê?",
-  "Você toparia uma maratona de série juntos?",
-  "Você aceitaria um convite para ir à praia com ela?",
-  "Você mandaria um bom-dia para essa pessoa amanhã?",
-  "No final do rolê, rolaria um selinho? 😘"
- ],
  "prenda18": [
   [
    "foto",
-   "*Biquíni ou Sunga:* foto em visualização única vestindo biquíni, sunga ou roupa íntima (sem mostrar genitais)."
+   "*Biquíni ou Sunga:* foto em visualização única vestindo biquíni, sunga ou roupa íntima (sem mostrar genitais). 👙🩲"
   ],
   [
    "foto",
-   "*Parte do corpo favorita:* foto destacando a parte do corpo que você acha mais sexy (ombro, costas, coxas, barriga, pescoço)."
+   "*Parte do corpo favorita:* foto em visualização única destacando a parte mais sexy (ombro, costas, coxas, abdômen, lábios). ✨"
   ],
   [
    "foto",
-   "*Pegada na cintura/coxa:* foto da sua mão apertando sua própria coxa ou cintura."
+   "*Pegada na cintura/coxa:* foto em visualização única da sua mão apertando sua própria coxa ou cintura. ✋🔥"
   ],
   [
    "foto",
-   "*Olhar provocante:* selfie mordendo o lábio e olhando bem fundo para a câmera."
+   "*Olhar provocante:* selfie em visualização única mordendo o lábio e olhando bem fundo pra câmera. 🫦"
   ],
   [
    "foto",
-   "*De costas no espelho:* foto de costas valorizando o corpo com roupa justa, biquíni ou sunga."
+   "*De costas no espelho:* foto em visualização única de costas valorizando o corpo com roupa justa. 🪞"
   ],
   [
    "foto",
-   "*Na cama:* foto deitado(a) na cama com cara de quem acabou de acordar ou querendo companhia."
+   "*Na cama:* foto em visualização única deitado(a) na cama com cara de quem acabou de acordar. 🛏"
   ],
   [
    "audio",
-   "*Voz sexy (15s):* sussurrar bem perto do microfone o que você faria com alguém da lista se estivessem sozinhos agora."
+   "*Voz sexy (15s):* áudio sussurrando bem perto do microfone o que faria com alguém da lista se estivessem sozinhos agora. 🗣🔥"
   ],
   [
    "audio",
-   "*Cantada pesada (30s):* marcar uma pessoa da lista e mandar um áudio de 30s com voz sexy chamando para um encontro quente."
+   "*Cantada pesada (30s):* escolher uma pessoa da lista e mandar áudio de 30s com voz sexy chamando pra um encontro quente. 💌"
   ],
   [
    "audio",
-   "*Gemido/Suspiro (10s):* áudio dando um gemido leve ou suspiro intenso, seguido do código de validação."
+   "*Gemido/Suspiro (10s):* áudio dando um gemido leve ou suspiro intenso. 🎧"
   ],
   [
    "audio",
-   "*Narração quente (30s):* descrever com voz provocante como é o seu beijo ou a sua pegada."
+   "*Narração quente (30s):* áudio de 30s descrevendo, com voz provocante, como é o seu beijo ou a sua pegada. 💋"
   ],
   [
    "audio",
-   "*Confissão no ouvido (20s):* sussurrar qual é a sua posição favorita e por que você gosta tanto dela."
+   "*Confissão no ouvido (20s):* áudio sussurrando qual é a sua posição favorita e por que gosta tanto dela. 🤫"
   ],
   [
    "video",
-   "*Desfile rápido (5s):* vídeo dando uma voltinha rápida mostrando o look de hoje (ou biquíni/sunga)."
+   "*Look da Hora (5s):* vídeo em visualização única rápida mostrando o look de hoje sexy. 💃🕺"
   ],
   [
    "video",
-   "*Mordida e piscada (5s):* vídeo passando a língua nos lábios, dando uma piscada e mandando um beijo."
+   "*Mordida e piscada (5s):* vídeo em visualização única passando a língua nos lábios, piscando e mandando um beijo. 😘"
   ],
   [
    "video",
-   "*Mão boba (5s):* vídeo passando a mão lentamente pelo pescoço, colo ou abdômen."
+   "*Mão boba (5s):* vídeo em visualização única passando a mão lentamente pelo pescoço, colo ou abdômen. 👐🔥"
   ],
   [
    "video",
-   "*Chamando no dedo (5s):* vídeo fazendo sinal com o dedo chamando alguém para perto com olhar provocante."
+   "*Chamando no dedo (5s):* vídeo em visualização única fazendo sinal com o dedo chamando alguém pra perto com olhar provocante. 👉😈"
   ]
+ ],
+ "barraco": [
+  "Vocês sairiam para um rolê juntos? 🍻",
+  "Rolaria um abraço na hora de encontrar? 🤗",
+  "Você daria dois beijos no rosto ou apenas um aperto de mão? 🤝",
+  "Vocês sairiam de braços dados? 💞",
+  "Sairiam de mãos dadas? 👫",
+  "Seria provável um beijo após o rolê? 💋",
+  "Vocês dividiriam um lanche no rolê? 🍔",
+  "Se rolasse um convite para um rolê em cima da hora, você toparia? 🛗",
+  "Tomaria duas taças de vinho com ele(a)? 🍷",
+  "Passaria a noite na praia vendo a lua? 🌙",
+  "Rolaria uma dança coladinha na festa? 💃",
+  "Vocês combinam como casal ou só como dupla de zoeira? 🎭",
+  "Daria carona para casa depois do rolê? 🚗",
+  "Se rolasse um selinho de brincadeira, vocês topavam? 😘",
+  "Qual nota de 0 a 10 você dá para a beleza da sua dupla hoje? ⭐",
+  "Se ele(a) estivesse bêbado(a) após o rolê, você levaria para casa ou deixaria seguro(a)? 🍺",
+  "Você acha ele(a) calmo(a) ou estressado(a)? 😬",
+  "Você acha ele(a) engraçado(a) ou mais sério(a)? 😂",
+  "Se seu ex te visse com ele(a), agiria normal ou faria ciúmes? 😒",
+  "Vocês dividiriam a conta no rolê? 💸",
+  "Vocês trocariam telefone para marcar outro rolê?",
+  "Você chamaria essa pessoa para sair só vocês dois?",
+  "Você apresentaria essa pessoa para a sua família?",
+  "Rolaria um jantar a dois?",
+  "Vocês viajariam juntos?",
+  "Você daria um abraço de despedida bem demorado?",
+  "Você sentiria ciúme se essa pessoa saísse com outra?",
+  "Vocês cantariam juntos no karaokê?",
+  "Você mandaria um bom-dia para essa pessoa amanhã?",
+  "No final do rolê, rolaria um selinho? 😘"
  ]
 };
 
 /* ===== 3) BRINCADEIRAS + DOCUMENTAÇÃO =====
-   modo: "uma" (sorteia 1) | "cinco" (sorteia 5) | "seq" (roteiro em ordem)
+   modo: "uma" (1 pergunta aleatória por vez) | "roleta" (Roleta +18: níveis e prendas)
    passos/dicas aparecem em "Como funciona" e geram o texto de "Copiar regras".
    Use *texto* para negrito no WhatsApp. */
 const RODAPE = "_Conexões Aleatórias RJ_ 💙💚";
-const REGRAS_18 = `🎡 *ROLETA +18 - CONEXÃO ALEATÓRIA*
+const REGRAS_18 = `🎡 *ROLETA +18 - CONEXÃO ALEATÓRIA* 🎡
 
 ⚠️ *REGRAS OBRIGATÓRIAS - LEIA ANTES DE ENTRAR*
 
-*1. CONSENTIMENTO E IDADE*
+1️⃣ *CONSENTIMENTO E IDADE*
 • Só participa quem tem 18+ e confirma no privado com o ADM.
 • Para entrar, a pessoa tem que escrever: *"LI E CONCORDO COM AS REGRAS"* + colocar o nome na lista.
 • Quem não concordar, não joga e não pode ficar só olhando. Espectador que não joga = removido.
 • Ninguém é obrigado a responder nada. Tem direito de pular 1 vez sem prenda.
 
-*2. COMO VAI FUNCIONAR*
+2️⃣ *COMO VAI FUNCIONAR*
 • Teremos 50 perguntas na roleta.
-• Teremos 10 prendas na roleta (banco com 15 opções para o ADM variar).
-• A cada 15 perguntas, cai em média 1 prenda. A roleta será girada de forma aleatória.
+• Teremos 15 prendas na roleta.
+• Proporção: a cada 15 perguntas, cai em média 1 prenda. A roleta será girada de forma aleatória.
 • O ADM gira e marca quem caiu.
 
-*3. REGRAS DAS FOTOS / VÍDEOS*
-• *PROIBIDO* foto/vídeo explícito mostrando genitais. Motivo de banimento na hora.
-• Permitido apenas fotos sensuais leves: ombro, costas, perna, barriga, pescoço, etc.
+3️⃣ *REGRAS DAS FOTOS / VÍDEOS*
+• *PROIBIDO* foto/vídeo explícito mostrando genitais. Isso é motivo de banimento na hora.
+• Permitido apenas fotos sensuais leves, tipo: ombro, costas, perna, barriga, pescoço, biquíni/sunga, etc.
 • Sempre em *VISUALIZAÇÃO ÚNICA*.
-• Fica disponível por *1 MINUTO* e depois quem enviou *DEVE APAGAR*.
-• *PROIBIDO PRINT / GRAVAR TELA.* Quem fizer é removido e exposto para o grupo como quebra de confiança.
+• Fica disponível por *1 MINUTO* e depois quem enviou *DEVE APAGAR PARA TODOS*.
+• *PROIBIDO PRINT / GRAVAR TELA.* Quem fizer, é removido e exposto para o grupo como quebra de confiança.
 • Ninguém pode encaminhar foto de ninguém.
 
-*4. SEGURANÇA*
+4️⃣ *SEGURANÇA*
 • Não pode cobrar ninguém no privado por foto depois do jogo.
 • Não pode insistir se a pessoa pular.
-• Qualquer desconforto, fale com o ADM na hora e a gente pausa.
-• O ADM pode parar o jogo a qualquer momento.
+• Qualquer desconforto, fala com o ADM na hora que a gente pausa.
+• ADM pode parar o jogo a qualquer momento.
 
-*LISTA DE PARTICIPANTES (só entra quem concordou):*
+📋 *LISTA DE PARTICIPANTES (só entra quem concordou):*
 1.
 2.
 3.
+4.
+5.
 
-Quer participar? Comente: *"LI E CONCORDO"*
-
-${RODAPE}`;
+Quer participar? Comenta: *"LI E CONCORDO"* 👇🔥`;
 const JOGOS = {
   entrevista:{nome:"Entrevista Aleatória",emoji:"🎤",cor:"#00CFFF",modo:"uma",resumo:"Perfil, família, amigos e manias",
     desc:"Perguntas para conhecer melhor o participante: perfil, família, amigos e manias.",
@@ -428,30 +488,27 @@ Bora participar? 🤗 Quem será o próximo?`},
     desc:"Um participante manda a melhor foto e o grupo avalia só com emojis.",
     passos:["O ADM chama alguém que esteja online. A pessoa tem *1 minuto* para mandar a *melhor foto* no grupo.","O ADM envia perguntas rápidas sobre a foto e o perfil, *uma por vez*.","O grupo responde *somente reagindo* com os emojis: ❤️ com certeza · 👍 sim · 😐 depende · 👎 não.","Faça de 4 a 5 perguntas por rodada.","No fim, quem foi avaliado escolhe o próximo alvo online."],
     dicas:["Espere cerca de 30 segundos entre as perguntas para dar tempo de reagir.","Adapte as perguntas ao nível de intimidade do grupo."]},
-  roleta:{nome:"Roleta Aleatória +18",emoji:"🔥",cor:"#FF3D8B",modo:"roleta",adulto:true,resumo:"50 perguntas, 15 prendas e código",
-    desc:"Perguntas quentes e prendas, com código anti-trapaça. Só para adultos que concordaram com as regras.",
+  roleta:{nome:"Roleta Aleatória +18",emoji:"🔥",cor:"#FF3D8B",modo:"roleta",adulto:true,resumo:"50 perguntas, 3 níveis e termo",
+    desc:"Perguntas quentes só para adultos que concordaram com o termo. Gire e responda só o que quiser.",
     regrasTxt:REGRAS_18,
-    passos:["Só joga quem tem *18+* e confirma no privado com o ADM, escrevendo *LI E CONCORDO COM AS REGRAS*.","Ninguém é obrigado a responder: cada pessoa pode *pular 1 vez sem prenda*.","O ADM gira a roleta (*50 perguntas* em 5 níveis e *15 prendas* para variar) e marca quem caiu. Em média, cai *1 prenda a cada 15 perguntas*.","Na prenda, o app gera o *código sequencial* e a pessoa prova que fez agora: fala o código no áudio/vídeo ou escreve na legenda ou num papel na foto.","Fotos, áudios e vídeos em *visualização única*, apagados para todos após *1 minuto*.","*Proibido:* nudez explícita, print ou gravação de tela, encaminhar mídia de alguém e cobrar por fotos depois do jogo."],
-    dicas:["Use os níveis de 1 a 5 para ajustar o clima da rodada.","Desconforto? O ADM pausa o jogo na hora. Não insista se a pessoa pular.","O código vale para provar que a prenda foi feita agora, não uma mídia antiga da galeria."]},
+    passos:["Só joga quem tem *18+* e confirma no privado com o ADM, escrevendo *LI E CONCORDO COM AS REGRAS*.","Ninguém é obrigado a responder: cada pessoa pode *pular 1 vez sem prenda*.","O ADM gira a roleta (*50 perguntas* e *15 prendas*) e marca quem caiu. Em média, cai *1 prenda a cada 15 perguntas*.","Na prenda, o app gera o *código sequencial* (nº da rodada, data e hora) e a pessoa prova que fez agora: fala o código no áudio/vídeo ou escreve na legenda ou num papel na foto.","Fotos, áudios e vídeos em *visualização única*, apagados para todos após *1 minuto*.","*Proibido:* nudez explícita, print ou gravação de tela, encaminhar mídia de alguém e cobrar por fotos depois do jogo."],
+    dicas:["Use os 3 níveis para ajustar o clima da rodada. Toque de novo no nível escolhido para voltar a misturar tudo.","Desconforto? O ADM pausa o jogo na hora. Não insista se a pessoa pular.","O código serve para provar que a prenda foi feita agora, não uma mídia antiga da galeria."]},
   aleatoria:{nome:"Roleta Aleatória",emoji:"🎡",cor:"#B56BFF",modo:"uma",resumo:"Pergunta solta para animar a resenha",
     desc:"Perguntas variadas para movimentar o grupo a qualquer hora.",
     passos:["Sorteie uma pergunta e envie no grupo.","Quem quiser responde; o grupo reage ou comenta.","Repita quantas vezes a resenha pedir."],
     dicas:["Boa para sábado, na preparação dos rolês.","Use também como tema da pauta do dia."]},
-  barraco:{nome:"Barraco do Beijo",emoji:"💋",cor:"#FF4FD8",modo:"seq",resumo:"Roteiro de 6 + 19 perguntas extras",
+  barraco:{nome:"Barraco do Beijo",emoji:"💋",cor:"#FF4FD8",modo:"uma",resumo:"Uma pergunta por vez para a dupla",
     legenda:"👍 falou a verdade · 👎 tá mentindo! · 😐 tô na dúvida",aviso:"Quem não reagir, não participar ou não responder ao ADM será removido!",
     desc:"O ADM escolhe 2 pessoas, faz 6 perguntas sobre intimidade e o grupo julga as respostas.",
     passos:["O ADM escolhe *2 pessoas* do grupo (online ou offline).","Envia uma sequência de *6 perguntas* sobre o nível de intimidade da dupla.","Os escolhidos *devem responder* cada pergunta no chat.","O grupo julga *reagindo com emojis*: 👍 verdade · 👎 mentira · 😐 dúvida.","*Prenda:* quem não responder cumpre uma prenda escolhida pelo grupo (áudio de 30s cantando, vídeo de 20s falando de 2 pessoas que curte, ou foto com careta)."],
     dicas:["Pessoa offline? Marque o @ e dê um prazo (ex.: 24 horas) antes da prenda.","Lembre o grupo de reagir direto na resposta, para o detector de mentiras funcionar."]},
-  detetive:{nome:"Detetive Aleatório",emoji:"🕵️‍♀️",cor:"#FFC933",modo:"cinco",resumo:"5 perguntas sobre o Alvo",
+  detetive:{nome:"Detetive Aleatório",emoji:"🕵️‍♀️",cor:"#FFC933",modo:"uma",resumo:"Perguntas rápidas sobre o Alvo",
     desc:"Dinâmica em grupo: descubram tudo sobre o Alvo em 1 minuto!",
     intro:"Bora ver quem conhece bem a galera aqui! Funciona assim:",
     passos:["O ADM escolhe *1 pessoa online* para ser o nosso *ALVO*.","O ADM manda *5 perguntas* sobre os gostos e o momento atual dessa pessoa.","O grupo tem *1 minuto* pra chutar as respostas no chat! ⏱️","O Alvo revela a resposta certa (e reage com ❤️ ou 👍 em quem acertar).","🏆 *Prêmio:* quem acertar mais perguntas será o *próximo investigado*!"],
     fecho:"Quem tá online pra ser o primeiro alvo? 👀🔎",
-    dicas:["Não deixe o Alvo responder antes da hora. Avise no início: \"@[Nome], fica quietinho(a) até eu mandar liberar as respostas!\"","Controle o tempo: mande a pergunta, dê uns 30 a 45 segundos para o pessoal chutar e mande \"Valendo, @[Nome], qual é a resposta certa?\"","Na pergunta da bateria, vale quem chegar mais perto.","Mistura boa: perguntas do momento (agora) com gostos e hábitos."]}
+    dicas:["Não deixe o Alvo responder antes da hora. Avise no início: \"@[Nome], fica quietinho(a) até eu mandar liberar as respostas!\"","Controle o tempo: mande a pergunta, dê uns 30 a 45 segundos para o pessoal chutar e mande \"Valendo, @[Nome], qual é a resposta certa?\"","Mistura boa: perguntas do momento (agora) com gostos e hábitos."]}
 };
-const BARRACO_ROTEIRO = [
-  "Vocês sairiam juntos para um rolê? 🍻","Na hora de encontrar, rolaria um abraço? 🤗","O cumprimento seria 2 beijos no rosto ou só um aperto de mão? 🤝",
-  "Vocês andariam de braços dados no rolê? 💞","E de mãos dadas, rolaria? 👫","No final do rolê, daria um beijo na boca? 💋🔥"];
 const PRENDAS = ["🎤 *Áudio de 30s:* cantar uma música popular escolhida pela galera.","🎥 *Vídeo (visualização única, mín. 20s):* falar de pelo menos 2 pessoas que você curte no grupo.","🤪 *Foto (visualização única):* mandar uma foto fazendo uma careta bem feia."];
 const NUM = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣"];
 
@@ -484,7 +541,7 @@ async function obter(cat,qtd){
 }
 
 /* ===== 6) CÓDIGO ANTI-MANIPULAÇÃO =====
-   Formato: #01 - QUI - 26/11 - 21:15 (nº da rodada do dia, dia, data e hora de Brasília).
+   Formato: #01 - 27/11 - 21:30 (nº da rodada do dia, data e hora de Brasília).
    Cada sorteio ganha um código novo; o número sobe a cada uso e reinicia todo dia. */
 let cfg={selo:true}, seq={k:"",n:0};
 try{cfg.selo=localStorage.getItem("cod_selo")!=="0";seq=JSON.parse(localStorage.getItem("cod_seq"))||seq;}catch(e){}
@@ -500,7 +557,7 @@ function proximoCodigo(){
   if(seq.k!==k) seq={k,n:0};
   seq.n++;
   try{localStorage.setItem("cod_seq",JSON.stringify(seq));}catch(e){}
-  return `#${String(seq.n).padStart(2,"0")} - ${o.dia} - ${o.day}/${o.month} - ${o.hour}:${o.minute}`;
+  return `#${String(seq.n).padStart(2,"0")} - ${o.day}/${o.month} - ${o.hour}:${o.minute}`;
 }
 function zerarSeq(){seq={k:"",n:0};try{localStorage.removeItem("cod_seq");}catch(e){}}
 
@@ -513,15 +570,14 @@ function textoRegras(j){
   return `${titulo(j)}\n\n${j.intro?j.intro+"\n\n":""}*Como funciona:*\n` + j.passos.map((p,i)=>`${NUM[i]||"▪️"} ${p}`).join("\n")
     + (j.legenda?`\n\n*Reações:* ${j.legenda}`:"") + (j.aviso?`\n\n⚠️ ${j.aviso}`:"") + (j.fecho?`\n\n${j.fecho}`:"") + `\n\n${RODAPE}`;
 }
-const textoUma = (j,p) => `${titulo(j)}\n\n❓ *${p}*\n${legenda(j)}${selo()}\n${RODAPE}`;
-const textoCinco = (j,ps,alvo) => `${titulo(j)}\n${alvo?`\n🎯 *Alvo:* ${alvo}\n`:""}\n` + ps.map((p,i)=>`${NUM[i]} *${p.replace(/\[Nome\]/g,alvo||"[Nome]")}*`).join("\n\n") + `\n\n⏱️ O grupo tem *1 minuto* pra chutar as respostas no chat! 🔎\n${selo()}\n${RODAPE}`;
-const textoBarraco = (j,dupla,rot,p) => `${titulo(j)}\n${dupla?`\n👥 *${dupla}*\n`:""}\n*${rot}*\n❓ *${p}*\n${legenda(j)}${selo()}\n${RODAPE}`;
-const NIVEIS = ["","Aquecer","Ousadia","Direto ao ponto","Fantasias","Sem filtro"];
-const textoRoleta = (j,p,alvo) => `${titulo(j)}\n${alvo?`\n🎯 *Alvo:* ${alvo}\n`:""}\n❓ *${p}*\n\n🌶️ Nível ${Math.floor(PERGUNTAS.roleta.indexOf(p)/10)+1}: ${NIVEIS[Math.floor(PERGUNTAS.roleta.indexOf(p)/10)+1]}\n${selo()}\n${RODAPE}`;
-const INSTR = {foto:"escreva o código na legenda ou num papel na foto",audio:"fale o código no áudio",video:"fale o código no vídeo"};
+const textoUma = (j,p,alvo,rot) => `${titulo(j)}\n${alvo?`\n🎯 *${rot||"Alvo"}:* ${alvo}\n`:""}\n❓ *${p.replace(/\[Nome\]/g,alvo||"[Nome]")}*\n${legenda(j)}${selo()}\n${RODAPE}`;
+const NIVEIS = ["","Leve","Quente","Sem filtro"];
+const FAIXAS = [[0,20],[20,40],[40,50]]; // nível 1 = perguntas 1-20, nível 2 = 21-40, nível 3 = 41-50
+const nivelDe = p => FAIXAS.findIndex(([a,b])=>{const i=PERGUNTAS.roleta.indexOf(p);return i>=a&&i<b;})+1;
+const textoRoleta = (j,p,alvo) => `${titulo(j)}\n${alvo?`\n🎯 *Alvo:* ${alvo}\n`:""}\n❓ *${p}*\n\n🌶️ Nível ${nivelDe(p)}: ${NIVEIS[nivelDe(p)]}\n${selo()}\n${RODAPE}`;
 // o código da prenda é sempre obrigatório, mesmo com o selo automático desligado
-const textoPrenda = (pr,alvo) => `🚨 *CAI NA PRENDA!* 🚨\n🎯 *Alvo:* ${alvo||"@[Nome]"}\n🔥 *Desafio:* ${pr[1]}\n\n🔑 *CÓDIGO OBRIGATÓRIO:* ${proximoCodigo()}\n_(${INSTR[pr[0]]}, para provar que foi feito agora!)_\n\n⚠️ *Lembrete:* envie em *VISUALIZAÇÃO ÚNICA* e *APAGUE PARA TODOS* após 1 minuto.`;
-const html = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\*(.+?)\*/g,"<b>$1</b>").replace(/_(.+?)_/g,"<i>$1</i>").replace(/\n/g,"<br>");
+const textoPrenda = (pr,alvo) => `🚨 *CAIU NA PRENDA!* 🚨\n🎯 *Alvo:* ${alvo||"@[Nome]"}\n🔥 *Desafio:* ${pr[1]}\n\n🔑 *CÓDIGO OBRIGATÓRIO:* \`${proximoCodigo()}\`\n*(Fale o código no áudio/vídeo ou coloque na legenda da foto pra provar que foi feito agora!)*\n\n⚠️ *Lembrete:* Envie em *VISUALIZAÇÃO ÚNICA* e *APAGUE PARA TODOS* após 1 minuto. Quem abrir sem estar na lista será removido! 🚫`;
+const html = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\*(.+?)\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>").replace(/_(.+?)_/g,"<i>$1</i>").replace(/\n/g,"<br>");
 function toast(m="Copiado!"){const av=document.getElementById("aviso");av.textContent=m;av.classList.add("show");clearTimeout(av._t);av._t=setTimeout(()=>av.classList.remove("show"),1800);}
 async function copiar(t){
   try{await navigator.clipboard.writeText(t);}
@@ -530,25 +586,26 @@ async function copiar(t){
 }
 
 /* ===== 8) TELAS ===== */
-PERGUNTAS.barraco = [...BARRACO_ROTEIRO, ...PERGUNTAS.barracoExtra]; // 6 do roteiro oficial + 19 extras = 25
 PERGUNTAS.prenda = PRENDAS;
+// campo opcional de nome: [texto do campo, rótulo na mensagem]
+const CAMPOS = {entrevista:["Entrevistado(a) (ex.: @Fulano)","Entrevistado"],raiox:["Quem foi escolhido(a)? (ex.: @Fulano)","Escolhido(a)"],roleta:["Quem caiu? (ex.: @Fulano)","Alvo"],barraco:["Dupla (ex.: @Fulano e @Ciclano)","Dupla"],detetive:["Nome do Alvo (ex.: @Fulano)","Alvo"]};
+const CHANCE_PRENDA = 1/16; // Roleta +18: em média 1 prenda a cada 15 perguntas (0 = nunca cai prenda)
 function montar(id){
-  const j=JOGOS[id], sec=document.createElement("section"); sec.id=id; sec.style.setProperty("--g",j.cor);
-  const q=s=>sec.querySelector(s), seqm=j.modo==="seq", roleta=j.modo==="roleta";
-  const extras=seqm?[["outra","🎲 Sortear outra"],["prenda","🎁 Sortear prenda"],["reiniciar","🔄 Reiniciar"]]:roleta?[["prenda","🚨 Cai na prenda!"],["codigo","🔑 Só o código"]]:[];
-  const NV=["Todos","1 · Aquecer","2 · Ousadia","3 · Direto","4 · Fantasias","5 · Sem filtro"];
+  const j=JOGOS[id], cp=CAMPOS[id], roleta=j.modo==="roleta", sec=document.createElement("section"); sec.id=id; sec.style.setProperty("--g",j.cor);
+  const q=s=>sec.querySelector(s);
   sec.innerHTML=`
     <div class="topo"><button class="voltar" data-ir="inicio">‹ Início</button></div>
     <img class="capa" src="${IMG[id]}" alt="${j.nome}">
     <div class="centro"><h1>${j.nome}</h1><p class="sub">${j.desc}</p></div>
     <div class="idade" hidden><h2>🔞 Conteúdo +18</h2><p>Só para maiores de 18 anos que concordaram com as regras. Cada pessoa define os seus limites.</p><button class="btn">Tenho 18 anos ou mais</button></div>
+    ${roleta?`<details><summary>📜 Termo de consentimento e regras</summary><div class="termo">${html(j.regrasTxt)}</div><button class="btn ghost termoCopiar">📋 Copiar termo (PV / grupo)</button></details>`:""}
     <div class="area">
-      ${seqm||roleta||j.modo==="cinco"?`<input class="campo" placeholder="${seqm?"Dupla (ex.: @Fulano e @Ciclano)":roleta?"Quem caiu? (ex.: @Fulano)":"Nome do Alvo (ex.: @Fulano)"}" aria-label="Participante" enterkeyhint="done">`:""}
-      ${roleta?`<div class="chips">${NV.map((n,i)=>`<button class="chip${i?"":" on"}" data-n="${i}">${n}</button>`).join("")}</div>`:""}
-      <button class="btn principal"></button>
+      ${cp?`<input class="campo" placeholder="${cp[0]}" aria-label="${cp[1]}" enterkeyhint="done">`:""}
+      ${roleta?`<div class="chips">${["1 · Leve","2 · Quente","3 · Sem filtro"].map((n,i)=>`<button class="chip" data-n="${i+1}">${n}</button>`).join("")}</div>`:""}
+      <button class="btn principal">${roleta?"🎡 Girar a roleta":"🎲 Sortear pergunta"}</button>
       <div class="zap vazio">Toque no botão para começar.</div>
       <button class="btn ghost copiar">📋 Copiar para WhatsApp</button>
-      ${extras.length?`<div class="extras">${extras.map(([x,t])=>`<button class="btn ghost" data-x="${x}">${t}</button>`).join("")}</div>`:""}
+      ${id==="barraco"?`<button class="btn ghost prenda">🎁 Sortear prenda</button>`:""}
       <p class="cont"></p>
     </div>
     <details><summary>📖 Como funciona</summary>
@@ -560,34 +617,25 @@ function montar(id){
     </details>`;
   document.querySelector("main").appendChild(sec);
 
-  let texto="", passo=0, nivel=0;
+  let texto="", nivel=0;
   const campo=q(".campo"), quem=()=>campo?campo.value.trim():"", bolha=q(".zap"), cont=q(".cont"), btn=q(".principal");
-  const rotulo=()=>btn.textContent=j.modo==="cinco"?"🎲 Sortear 5 perguntas":seqm?`▶️ Pergunta ${passo+1} de 6`:roleta?"🎡 Girar a roleta":"🎲 Sortear pergunta";
-  rotulo();
   const mostrar=t=>{texto=t;bolha.classList.remove("vazio","pop");void bolha.offsetWidth;bolha.classList.add("pop");bolha.innerHTML=html(t);navigator.vibrate&&navigator.vibrate(15);};
-  const prenda18=()=>{mostrar(textoPrenda(sortear("prenda18",1)[0],quem()));cont.textContent="Prenda com código: prova de que foi feita agora.";};
   btn.onclick=async()=>{
-    if(seqm){mostrar(textoBarraco(j,quem(),`Pergunta ${passo+1}/6`,BARRACO_ROTEIRO[passo]));passo=(passo+1)%6;cont.textContent=passo===0?"Roteiro completo! Toque para recomeçar.":"";rotulo();return;}
     if(roleta){
-      if(Math.random()<1/16) return prenda18(); // em média 1 prenda a cada 15 perguntas
-      const lista=nivel?PERGUNTAS.roleta.slice((nivel-1)*10,nivel*10):PERGUNTAS.roleta, chave="roleta|"+nivel;
+      if(Math.random()<CHANCE_PRENDA){mostrar(textoPrenda(sortear("prenda18",1)[0],quem()));cont.textContent="Caiu na prenda! Código gerado para provar que foi feita agora.";return;}
+      const lista=nivel?PERGUNTAS.roleta.slice(...FAIXAS[nivel-1]):PERGUNTAS.roleta, chave="roleta|"+nivel;
       mostrar(textoRoleta(j,sortear(chave,1,lista)[0],quem()));
       cont.textContent=`Restam ${restantes(chave)} perguntas antes de reiniciar`;return;
     }
-    const n=j.modo==="cinco"?5:1, ps=await obter(id,n);
-    mostrar(n===5?textoCinco(j,ps,quem()):textoUma(j,ps[0]));
+    const [p]=await obter(id,1);
+    mostrar(textoUma(j,p,quem(),cp&&cp[1]));
     cont.textContent=`Restam ${restantes(id)} perguntas antes de reiniciar o baralho`;
   };
   q(".copiar").onclick=()=>texto?copiar(texto):btn.click();
   q(".regras").onclick=()=>copiar(textoRegras(j));
-  sec.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{
-    const x=b.dataset.x;
-    if(x==="prenda") return roleta?prenda18():mostrar(`${titulo(j)}\n\n🎁 *PRENDA:*\n${sortear("prenda",1)[0]}\n${selo()}\n${RODAPE}`);
-    if(x==="outra") return mostrar(textoBarraco(j,quem(),"Pergunta extra",sortear("barraco",1)[0]));
-    if(x==="codigo") return mostrar(`🔑 *CÓDIGO:* ${proximoCodigo()}`);
-    if(x==="reiniciar"){passo=0;texto="";bolha.className="zap vazio";bolha.textContent="Toque no botão para começar.";cont.textContent="";rotulo();}
-  });
-  sec.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{nivel=+c.dataset.n;sec.querySelectorAll(".chip").forEach(k=>k.classList.toggle("on",k===c));});
+  const tc=q(".termoCopiar"); if(tc) tc.onclick=()=>copiar(j.regrasTxt);
+  const pr=q(".prenda"); if(pr) pr.onclick=()=>mostrar(`${titulo(j)}\n\n🎁 *PRENDA:*\n${sortear("prenda",1)[0]}\n${selo()}\n${RODAPE}`);
+  sec.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{const n=+c.dataset.n;nivel=nivel===n?0:n;sec.querySelectorAll(".chip").forEach(k=>k.classList.toggle("on",+k.dataset.n===nivel));});
   if(j.adulto){ // confirmação de idade
     const g=q(".idade"), a=q(".area"); g.hidden=false; a.hidden=true;
     g.querySelector("button").onclick=()=>{g.remove();a.hidden=false;};
@@ -605,8 +653,8 @@ document.getElementById("grade").innerHTML=Object.entries(JOGOS).map(([id,j])=>
   s.checked=cfg.selo;
   s.onchange=()=>{cfg.selo=s.checked;try{localStorage.setItem("cod_selo",s.checked?"1":"0");}catch(e){}};
   document.getElementById("gerarCodigo").onclick=()=>{c.textContent=proximoCodigo();};
-  document.getElementById("copiarCodigo").onclick=()=>{if(c.textContent.includes("---"))c.textContent=proximoCodigo();copiar(`🔑 *CÓDIGO:* ${c.textContent}`);};
-  document.getElementById("zerarCodigo").onclick=()=>{zerarSeq();c.textContent="#00 - --- - --/-- - --:--";toast("Contagem zerada");};
+  document.getElementById("copiarCodigo").onclick=()=>{if(c.textContent.startsWith("#00"))c.textContent=proximoCodigo();copiar(`🔑 *CÓDIGO:* ${c.textContent}`);};
+  document.getElementById("zerarCodigo").onclick=()=>{zerarSeq();c.textContent="#00 - --/-- - --:--";toast("Contagem zerada");};
 })();
 
 /* ===== 9) NAVEGAÇÃO ===== */
