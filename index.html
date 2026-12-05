@@ -99,6 +99,7 @@ code{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding
 .mini{flex:1 1 44%;min-height:46px;border-radius:14px;border:1px solid var(--borda);background:rgba(255,255,255,.06);color:inherit;font:600 .88rem inherit;font-family:inherit;cursor:pointer}
 .mini:active{transform:scale(.97)}
 .edit{width:100%;min-height:240px;margin-top:8px;padding:12px;border-radius:14px;border:1px solid var(--borda);background:rgba(0,0,0,.35);color:inherit;font:inherit;line-height:1.45}
+select.campo{color-scheme:dark;appearance:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -129,6 +130,7 @@ code{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding
       <li>Sem abordagens invasivas ou insistentes.</li>
     </ul>
   </details>
+  <button class="btn ghost" data-ir="config">⚙️ Configurações</button>
   <button class="btn ghost" id="sair">🔒 Sair deste aparelho</button>
 </section>
 </main>
@@ -856,13 +858,96 @@ const BG_TEMA={
 4:["a1|Qual defeito seu você gostaria de trocar em {tema}? {e} 😅","l2|Fala na cara: quem do grupo mais exagera em {tema}? {e} Marque o @ com carinho 😈","b2|{e} Em {tema}, você prefere “{c}” ou “{c2}”? E por que o outro seria um erro? 😏","j3|{e} Indireta de {tema}: o que você faria se o seu crush aparecesse agora com “{c}” na mão? 😈"],
 5:["b2|{e} Se {tema} virasse um encontro, quem do grupo você chamaria? 🍷","c2|{e} {tema}: “{c}” ou “{c2}”... qual combina mais com a sua noite? 😏","j3|{e} Qual seria o convite mais irresistível que você faria na noite de {tema}? 🔥","b3|Em {tema}, qual cantada você usaria para conquistar o grupo inteiro? {e} 💋"]};
 
-/* ---- IA (futuro): mude USAR_IA_BG para true e implemente a chamada (use um backend; nunca coloque token aqui) ---- */
-const USAR_IA_BG=false;
+/* ---- IA: Groq Cloud (chave guardada só neste navegador, em Configurações) ----
+   A chamada sai direto do navegador para api.groq.com. Se falhar, o gerador usa o banco local. */
+const IAK="ia_config", IA_MODELOS_PADRAO=["llama-3.3-70b-versatile","llama-3.1-8b-instant"];
+let IA={chave:"",modelo:IA_MODELOS_PADRAO[0],ativo:true};
+try{Object.assign(IA,JSON.parse(localStorage.getItem(IAK)||"{}"));}catch(e){}
+const iaSalvar=()=>{try{localStorage.setItem(IAK,JSON.stringify(IA));}catch(e){}};
+const iaPronta=()=>!!(IA.ativo&&IA.chave);
+const iaErro=e=>e&&e.status===401?"chave inválida ou expirada":e&&e.status===403?"acesso negado pela Groq":e&&e.status===429?"limite de uso da Groq atingido; tente em instantes":e&&e.name==="AbortError"?"a IA demorou demais":e&&e.status?"erro "+e.status+" da Groq":e instanceof TypeError?"sem conexão com a Groq":(e&&e.message)||"erro desconhecido";
+const iaAviso=e=>{if(Date.now()-iaAviso.t<4000)return;iaAviso.t=Date.now();toast("IA indisponível: "+iaErro(e)+". Usei o banco local.");};iaAviso.t=0;
+async function iaFetch(caminho,corpo){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
+  try{
+    const r=await fetch("https://api.groq.com/openai/v1/"+caminho,{method:corpo?"POST":"GET",headers:Object.assign({"Authorization":"Bearer "+IA.chave},corpo?{"Content-Type":"application/json"}:{}),body:corpo?JSON.stringify(corpo):undefined,signal:ac.signal});
+    if(!r.ok){const er=new Error("HTTP "+r.status);er.status=r.status;throw er;}
+    return await r.json();
+  }finally{clearTimeout(t);}
+}
+async function iaModelos(){
+  const d=await iaFetch("models");
+  const ids=(d.data||[]).map(m=>m.id).filter(id=>!/whisper|guard|tts|orpheus|playai|embed/i.test(id)).sort();
+  return ids.length?ids:IA_MODELOS_PADRAO;
+}
+async function iaChat(mensagens){
+  const base={model:IA.modelo,messages:mensagens,temperature:.9,max_tokens:1800};
+  let d;
+  try{d=await iaFetch("chat/completions",Object.assign({response_format:{type:"json_object"}},base));}
+  catch(e){if(e.status!==400)throw e;d=await iaFetch("chat/completions",base);} // alguns modelos não aceitam modo JSON
+  return d.choices[0].message.content;
+}
+const BG_PROMPT_DIA=[null,
+ "Reapresentação e conhecimento dos participantes: personalidade e comportamento, gostos, hábitos e estilo de vida, amizade e relacionamentos, paquera e interesses, curiosidades pessoais.",
+ "Indicações e descobertas: frutas e comidas, bebidas, músicas, filmes e séries, lugares e passeios, pessoas do grupo, preferências e experiências, indicações com duplo sentido.",
+ "Confissões e marcações no estilo “Quem nunca...?”: situações engraçadas, “quem seria capaz de...”, marque alguém que combina, confissões, paquera e amizade, pequenos segredos e histórias constrangedoras sem exposição indevida.",
+ "Provocar com carinho, gerar debate e arrancar respostas sinceras: relacionamentos, defeitos e qualidades, comportamentos, ciúmes e indiretas, preferências, situações constrangedoras, escolhas difíceis e perguntas capciosas.",
+ "Paquera, ousadia e brincadeiras sugestivas: beijos e atração, encontros e convites, química entre pessoas, fantasias românticas não explícitas, escolhas entre participantes, provocações e indiretas. Mais ousado que os outros dias, mas sem ser vulgar nem explícito."];
 async function gerarBrincadeiraIA(dia,cfg){
-  // const r=await fetch("/api/brincadeira",{method:"POST",headers:{"Content-Type":"application/json"},
-  //   body:JSON.stringify({dia,tema:cfg.tema,categorias:cfg.cats,intensidade:cfg.int,quantidade:cfg.qtd})});
-  // return await r.json(); // { abertura, perguntas:[...], fechamento }
-  return null; // null = usa o banco local
+  const D=BG_DIAS[dia], cats=cfg.cats.length?BG_CATS.filter(c=>cfg.cats.includes(c[0])).map(c=>c[2]).join(", "):"todos",
+    inten={1:"LEVE: amizade, humor e descontração",2:"MALICIOSO: indiretas, paquera e duplo sentido",3:"OUSADO: perguntas mais quentes e provocativas, sem conteúdo explícito nem vulgar"}[cfg.int],
+    evitar=S.used.slice(-30).join(" | ");
+  const sys=`Você é o administrador divertido do grupo de WhatsApp “Conexões Aleatórias RJ”: adultos (18+), amizade, resenha, zoeira, paquera e malícia na medida. Escreva em português do Brasil, com linguagem natural de WhatsApp, humor brasileiro, frases curtas, provocativas e engraçadas, e emojis bem distribuídos. Evite tom de questionário ou entrevista, perguntas robóticas, genéricas ou repetitivas e excesso de perguntas românticas ou sexuais. Varie os formatos: respostas individuais, marcar pessoas (@), escolhas entre participantes, indicações, fotos (sempre opcionais), confissões, perguntas abertas e situações hipotéticas. Equilibre em torno de 40% humor e amizade, 25% paquera, 20% duplo sentido e 15% curiosidades. Se houver tema especial, adapte as perguntas ao tema mantendo a identidade e o objetivo do dia. Respeite privacidade, consentimento e liberdade de participação: nunca obrigue ninguém a compartilhar fotos, segredos ou informações íntimas e nada deve ser explícito. Responda SOMENTE com JSON válido neste formato: {"abertura":"frase curta e descontraída","perguntas":["..."],"fechamento":"provocação curta convidando a participar"}.`;
+  const usr=`Dia: ${D.n} (${D.t})\nObjetivo do dia: ${BG_PROMPT_DIA[dia]}\nTipos de conteúdo: ${cats}\nIntensidade: ${inten}\nTema especial: ${cfg.tema||"nenhum, siga só o tema do dia"}\nQuantidade: exatamente ${cfg.qtd} perguntas, sem numeração e sem repetir entre si.${evitar?`\nNão repita nem copie estas perguntas recentes: ${evitar}`:""}`;
+  const txt=await iaChat([{role:"system",content:sys},{role:"user",content:usr}]);
+  let j;try{j=JSON.parse(txt);}catch(e){const m=txt.match(/\{[\s\S]*\}/);j=m?JSON.parse(m[0]):null;}
+  if(!j||!Array.isArray(j.perguntas))throw new Error("resposta da IA fora do formato");
+  const ps=j.perguntas.map(p=>String(p).replace(/^\s*(\d+[\.\)\-]\s*|[-•]\s*)/,"").trim()).filter(Boolean).slice(0,cfg.qtd);
+  if(!ps.length)throw new Error("a IA não devolveu perguntas");
+  if(ps.length<cfg.qtd)ps.push(...bgEscolher(dia,cfg,cfg.qtd-ps.length)); // completa com o banco local se vier menos
+  return {abertura:String(j.abertura||"").trim()||null,perguntas:ps,fechamento:String(j.fechamento||"").trim()||null};
+}
+function montarConfig(){
+  const sec=document.createElement("section");sec.id="config";
+  sec.innerHTML=`
+    <div class="topo"><button class="voltar" data-ir="inicio">‹ Início</button></div>
+    <div class="centro"><h1>⚙️ Configurações</h1><p class="sub">Ligue a IA do Groq Cloud para criar brincadeiras novas no Gerador.</p></div>
+    <div class="painel"><h3>🤖 IA do Groq Cloud</h3>
+      <p>Cole a sua chave de API (começa com <code>gsk_</code>). Você cria uma em <b>console.groq.com/keys</b>.</p>
+      <input class="campo" id="ia-chave" type="password" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chave de API do Groq">
+      <label class="selo"><input type="checkbox" id="ia-ver"> Mostrar a chave</label>
+      <h3>Modelo</h3><select class="campo" id="ia-modelo" aria-label="Modelo de IA"></select>
+      <label class="selo"><input type="checkbox" id="ia-ativo"> Usar a IA no Gerador de Brincadeiras</label>
+      <button class="btn" id="ia-salvar">💾 Salvar e testar</button>
+      <button class="btn ghost" id="ia-remover">🗑️ Remover a chave deste aparelho</button>
+      <p class="cont" id="ia-status"></p></div>
+    <details><summary>🔒 Sobre a chave</summary>
+      <ul><li>A chave fica salva só neste aparelho e é enviada só para a Groq. Ela não faz parte do arquivo do site.</li>
+      <li>Quem usar este aparelho pode ver a chave. Em aparelho compartilhado, use “Remover” ou “Sair deste aparelho”.</li>
+      <li>Cada administrador usa a própria chave. As gerações gastam a cota da conta Groq dela.</li>
+      <li>Se a IA falhar, o Gerador usa o banco de perguntas do site.</li></ul></details>`;
+  document.querySelector("main").appendChild(sec);
+  const $=s=>sec.querySelector(s);
+  const fill=l=>{if(!l.includes(IA.modelo))l=[IA.modelo,...l];$("#ia-modelo").innerHTML=l.map(m=>`<option>${m}</option>`).join("");$("#ia-modelo").value=IA.modelo;};
+  const msg=(t,ok)=>{const s=$("#ia-status");s.textContent=t;s.style.color=ok===undefined?"":ok?"var(--cor-secundaria)":"#ff8aa8";};
+  const atualiza=()=>{if(typeof bgRender==="function")bgRender();};
+  fill(IA_MODELOS_PADRAO);$("#ia-chave").value=IA.chave;$("#ia-ativo").checked=IA.ativo;
+  msg(IA.chave?(IA.ativo?"IA ligada com o modelo "+IA.modelo:"Chave salva, IA desligada."):"Nenhuma chave salva.");
+  $("#ia-ver").onchange=e=>{$("#ia-chave").type=e.target.checked?"text":"password";};
+  $("#ia-ativo").onchange=e=>{IA.ativo=e.target.checked;iaSalvar();atualiza();};
+  $("#ia-modelo").onchange=e=>{IA.modelo=e.target.value;iaSalvar();atualiza();};
+  $("#ia-salvar").onclick=async e=>{
+    const k=$("#ia-chave").value.trim();
+    if(!/^gsk_\S{16,}$/.test(k)){msg("A chave deve começar com gsk_ e estar completa.",false);return;}
+    const b=e.currentTarget,old=b.textContent;b.disabled=true;b.textContent="⏳ Testando…";IA.chave=k;IA.ativo=$("#ia-ativo").checked;iaSalvar();
+    try{
+      const ms=await iaModelos();
+      if(!ms.includes(IA.modelo))IA.modelo=ms.includes(IA_MODELOS_PADRAO[0])?IA_MODELOS_PADRAO[0]:ms[0];
+      fill(ms);iaSalvar();msg("✅ Conexão ok! "+ms.length+" modelos disponíveis. IA pronta no Gerador.",true);
+    }catch(err){msg("❌ Não deu certo: "+iaErro(err),false);}
+    b.disabled=false;b.textContent=old;atualiza();
+  };
+  $("#ia-remover").onclick=()=>{if(!IA.chave||!confirm("Remover a chave deste aparelho?"))return;IA.chave="";iaSalvar();$("#ia-chave").value="";msg("Chave removida deste aparelho.");atualiza();};
 }
 
 /* ---- estado e armazenamento ---- */
@@ -896,9 +981,9 @@ function bgEscolher(dia,cfg,qtd){
 }
 async function bgCriar(dia,cfg,base){
   const D=BG_DIAS[dia], sort=a=>a[Math.floor(Math.random()*a.length)]; let r=null;
-  if(USAR_IA_BG){try{r=await gerarBrincadeiraIA(dia,cfg);}catch(e){console.warn("IA indisponível; usando banco local",e);}}
+  if(iaPronta()){try{r=await gerarBrincadeiraIA(dia,cfg);}catch(e){console.warn("IA indisponível",e);iaAviso(e);}}
   const c=base||{id:++bgSeq,fav:false};
-  Object.assign(c,{dia,tema:cfg.tema,int:cfg.int,cats:[...cfg.cats],qtd:cfg.qtd,editado:null,abertura:(r&&r.abertura)||sort(D.ab),fechamento:(r&&r.fechamento)||sort(D.fe),perguntas:(r&&r.perguntas)||bgEscolher(dia,cfg,cfg.qtd)});
+  Object.assign(c,{dia,tema:cfg.tema,int:cfg.int,cats:[...cfg.cats],qtd:cfg.qtd,editado:null,ia:!!r,abertura:(r&&r.abertura)||sort(D.ab),fechamento:(r&&r.fechamento)||sort(D.fe),perguntas:(r&&r.perguntas)||bgEscolher(dia,cfg,cfg.qtd)});
   S.used.push(...c.perguntas); S.cards[c.id]=c; return c;
 }
 const bgKey=n=>String(n).replace(/\d/g,d=>d+"\uFE0F\u20E3");
@@ -915,7 +1000,7 @@ function bgCard(c,ctx){
   const b=(a,l)=>`<button class="mini" data-a="${a}" data-id="${c.id}">${l}</button>`, fav=b("fav",c.fav?"❤️ Favorita":"🤍 Favoritar");
   const ac=ctx==="hist"?b("copy","📋 Copiar")+fav+b("reabrir","↩️ Reabrir")+b("del","🗑️ Excluir")
     :b("edit",ed?"💾 Salvar":"✏️ Editar")+(ctx==="semana"?b("regen","🔄 Regenerar dia"):b("regen","🔄 Outra versão")+b("novas","🎲 Novas perguntas"))+b("copy","📋 Copiar")+fav+(ctx==="semana"?b("rem","❌ Tirar da semana"):b("pac","📦 Pôr na semana")+b("del","🗑️ Excluir"));
-  return `<article class="cartao"><header><b>${D.e} ${D.n}${c.editado?" ✏️":""}</b><small>${T?T.nome+" "+T.e+" · ":""}${BG_INT[c.int-1][2]} · ${c.perguntas.length} perguntas</small></header>${ed?`<textarea class="edit" data-id="${c.id}" aria-label="Editar texto">${bgEsc(S.draft[c.id]!==undefined?S.draft[c.id]:txt)}</textarea>`:`<div class="zap">${html(txt)}</div>`}<div class="acoes">${ac}</div></article>`;
+  return `<article class="cartao"><header><b>${D.e} ${D.n}${c.editado?" ✏️":""}</b><small>${c.ia?"🤖 IA · ":""}${T?T.nome+" "+T.e+" · ":""}${BG_INT[c.int-1][2]} · ${c.perguntas.length} perguntas</small></header>${ed?`<textarea class="edit" data-id="${c.id}" aria-label="Editar texto">${bgEsc(S.draft[c.id]!==undefined?S.draft[c.id]:txt)}</textarea>`:`<div class="zap">${html(txt)}</div>`}<div class="acoes">${ac}</div></article>`;
 }
 function bgChips(){
   document.querySelectorAll("#gerador [data-g]").forEach(b=>{const k=b.dataset.g,v=b.dataset.v;
@@ -931,6 +1016,7 @@ function bgRender(){
   const ts=S.busca.split(/\s+/).filter(Boolean), lista=S.hist.map(id=>S.cards[id]).filter(c=>c&&(!S.fav||c.fav)&&ts.every(t=>(bgTexto(c)+" "+(c.tema||"")+" "+BG_DIAS[c.dia].n).toLowerCase().includes(t)));
   $("#bg-lista").innerHTML=lista.length?lista.map(c=>bgCard(c,"hist")).join(""):`<p class="cont">Nenhuma brincadeira encontrada.</p>`;
   $("#bg-favtog").classList.toggle("on",S.fav);
+  $("#bg-ia").textContent=iaPronta()?"🤖 IA ligada: "+IA.modelo+" · tocar para configurar":"📚 Usando o banco do site · tocar para ligar a IA em ⚙️";
 }
 async function bgBusy(btn,txt,fn){
   const old=btn.textContent;btn.disabled=true;btn.textContent=txt;
@@ -954,6 +1040,7 @@ function montarGerador(){
   sec.innerHTML=`
     <div class="topo"><button class="voltar" data-ir="inicio">‹ Início</button></div>
     <div class="centro"><h1>🎲 Gerador de Brincadeiras</h1><p class="sub">Programação do grupo de segunda a sexta: escolha o clima, gere e copie para o WhatsApp.</p></div>
+    <button class="mini" id="bg-ia" data-ir="config" style="width:100%;margin:0 0 10px"></button>
     <div class="chips">${[["gerar","🎲 Gerar"],["semana","📅 Minha semana"],["hist","🕘 Histórico"]].map(([a,l])=>`<button class="chip" data-aba="${a}">${l}</button>`).join("")}</div>
     <div id="bg-gerar">
       <div class="painel"><h3>1 · Dia da semana</h3><div class="chips wrap">${BG_DIAS.slice(1).map((D,i)=>ch("dia",i+1,D.e+" "+D.n)).join("")}${ch("todos",0,"📅 Semana toda")}</div>
@@ -1013,7 +1100,7 @@ function montarGerador(){
     }else if(act==="regen"||act==="novas"){
       if(c.editado&&!confirm("Isso descarta a sua edição deste texto. Continuar?"))return;
       S.edit.delete(id);delete S.draft[id];
-      return bgBusy(a,"⏳…",async()=>{if(act==="regen")await bgCriar(c.dia,cfg,c);else{c.perguntas=bgEscolher(c.dia,cfg,c.qtd);c.editado=null;S.used.push(...c.perguntas);}});
+      return bgBusy(a,"⏳…",async()=>{if(act==="regen")await bgCriar(c.dia,cfg,c);else{let r=null;if(iaPronta()){try{r=await gerarBrincadeiraIA(c.dia,cfg);}catch(e){iaAviso(e);}}c.perguntas=r?r.perguntas:bgEscolher(c.dia,cfg,c.qtd);c.ia=!!r;c.editado=null;S.used.push(...c.perguntas);}});
     }else if(act==="fav")c.fav=!c.fav;
     else if(act==="del"){if(!confirm("Excluir esta brincadeira?"))return;bgRemover(id);}
     else if(act==="pac"){S.semana[c.dia]=id;toast("Adicionada à semana");}
@@ -1024,6 +1111,7 @@ function montarGerador(){
   bgRender();
 }
 montarGerador();
+montarConfig();
 
 /* ===== 10) NAVEGAÇÃO ===== */
 const NAV=["inicio","entrevista","raiox","roleta","detetive"];
@@ -1034,7 +1122,7 @@ function ir(id){
   window.scrollTo({top:0});
 }
 document.addEventListener("click",e=>{const el=e.target.closest("[data-ir]");if(el)ir(el.dataset.ir);});
-document.getElementById("sair").onclick=()=>{try{localStorage.removeItem("rj_pw");sessionStorage.removeItem("rj_pw");}catch(e){}location.reload();};
+document.getElementById("sair").onclick=()=>{try{localStorage.removeItem("rj_pw");sessionStorage.removeItem("rj_pw");localStorage.removeItem("ia_config");}catch(e){}location.reload();};
 </script>
 </body>
 </html>
