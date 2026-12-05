@@ -100,6 +100,11 @@ code{font-family:ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding
 .mini:active{transform:scale(.97)}
 .edit{width:100%;min-height:240px;margin-top:8px;padding:12px;border-radius:14px;border:1px solid var(--borda);background:rgba(0,0,0,.35);color:inherit;font:inherit;line-height:1.45}
 select.campo{color-scheme:dark;appearance:auto}
+.rk-linha{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--borda);margin:8px 0}
+.rk-linha.pod{border-color:var(--cor-secundaria);box-shadow:0 0 18px -8px var(--cor-secundaria)}
+.rk-pos{min-width:2.2em;text-align:center;font-weight:800;font-size:1.25rem}
+.rk-nome{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-pts{font-weight:800;color:var(--cor-secundaria)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -110,6 +115,7 @@ select.campo{color-scheme:dark;appearance:auto}
   <h1>Bora jogar? 🎲</h1>
   <p class="sub">Escolha uma brincadeira, sorteie e copie direto para o grupo do WhatsApp.</p>
   <button class="destaque" data-ir="gerador"><span>🎲</span><div><b>Gerador de Brincadeiras</b><small>Monte a programação da semana e copie para o WhatsApp</small></div></button>
+  <button class="destaque" data-ir="ranking" style="margin-top:0"><span>🏆</span><div><b>Ranking da galera</b><small>Veja os 10 primeiros e compartilhe no WhatsApp</small></div></button>
   <div class="grade" id="grade"></div>
   <details>
     <summary>🔐 Código anti-manipulação</summary>
@@ -1113,7 +1119,120 @@ function montarGerador(){
 montarGerador();
 montarConfig();
 
-/* ===== 10) NAVEGAÇÃO ===== */
+/* ===== 11) RANKING =====
+   Só ADMs lançam ou alteram pontos (senha de ADM). Qualquer pessoa vê e compartilha o top 10 no WhatsApp.
+   Os dados ficam salvos neste aparelho (localStorage): use o backup para levar o ranking a outro ADM. */
+const RK_SALT="c98f9b159f0b55a4a3bdb20f677afaa5", RK_HASH="8df8e6d4acb2046fd659c0ba5995b5b16fe117e14feaeb72c47c0197d7f65bcf", RK_IT=200000;
+const rkHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function rkDerivar(pw,saltHex){
+  if(!(window.crypto&&crypto.subtle))throw new Error("seguro");
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return rkHex(await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(saltHex.match(/../g).map(x=>parseInt(x,16))),iterations:RK_IT,hash:"SHA-256"},km,256));
+}
+let RKS={salt:RK_SALT,hash:RK_HASH}, RK={lista:[],atualizado:""}, RKE={adm:false,editId:null,modo:"somar",f:{nome:"",pts:""}}, rkSeq=Date.now();
+try{const o=JSON.parse(localStorage.getItem("rk_adm"));if(o&&o.salt&&o.hash)RKS=o;}catch(e){}
+try{const d=JSON.parse(localStorage.getItem("rk_dados"));if(d&&Array.isArray(d.lista))RK=d;}catch(e){}
+const rkSalvar=()=>{try{localStorage.setItem("rk_dados",JSON.stringify(RK));}catch(e){toast("Não foi possível salvar neste aparelho");}};
+const rkNorm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+const rkEsc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const rkLimpa=s=>s.replace(/[*_~`]/g,"").replace(/\s+/g," ").trim().slice(0,30);
+const rkStamp=()=>{const o=agoraRJ();return `${o.day}/${o.month} às ${o.hour}:${o.minute}`;};
+const rkOrdem=()=>[...RK.lista].sort((a,b)=>b.pontos-a.pontos||a.nome.localeCompare(b.nome,"pt-BR"));
+const rkPosicoes=l=>{let p=0;return l.map((x,i)=>{if(!i||x.pontos!==l[i-1].pontos)p=i+1;return p;});}; // empate = mesma posição
+const rkMedalha=p=>p===1?"🥇":p===2?"🥈":p===3?"🥉":p===10?"🔟":p<10?p+"\uFE0F\u20E3":p+"º";
+function rkTexto(){ // só os 10 primeiros
+  const l=rkOrdem().slice(0,10),ps=rkPosicoes(l);
+  return `🏆 *RANKING CONEXÕES ALEATÓRIAS* 🏆\n_Top 10${RK.atualizado?" · atualizado em "+RK.atualizado:""}_\n\n`+l.map((x,i)=>`${rkMedalha(ps[i])} *${x.nome}* — ${x.pontos} pts`).join("\n")+`\n\nQuer subir no ranking? Participe das brincadeiras! 🎮🔥\n\n${RODAPE}`;
+}
+function rkAdmHTML(l,ps){
+  const mini=(a,id,t,r)=>`<button class="mini" style="flex:none;width:46px" data-rk="${a}" data-id="${id}" aria-label="${r}">${t}</button>`,ed=RKE.editId!==null;
+  const linhas=l.map((x,i)=>`<div class="rk-linha"><span class="rk-pos">${ps[i]}º</span><span class="rk-nome">${rkEsc(x.nome)}</span><span class="rk-pts">${x.pontos}</span>${mini("edit",x.id,"✏️","Editar")}${mini("del",x.id,"🗑️","Excluir")}</div>`).join("")||`<p class="cont">Nenhum jogador ainda.</p>`;
+  return `<div class="painel"><h3>${ed?"✏️ Editar jogador":"➕ Lançar pontos"}</h3>
+    <input class="campo" id="rk-nome" list="rk-nomes" placeholder="Nome" maxlength="30" autocomplete="off" value="${rkEsc(RKE.f.nome)}"><datalist id="rk-nomes">${l.map(x=>`<option value="${rkEsc(x.nome)}">`).join("")}</datalist>
+    <input class="campo" id="rk-pts" type="number" inputmode="numeric" step="1" placeholder="${ed?"Total de pontos":"Pontos"}" value="${rkEsc(RKE.f.pts)}">
+    ${ed?"":`<div class="chips"><button class="chip ${RKE.modo==="somar"?"on":""}" data-rk="modo" data-v="somar">➕ Somar ao total</button><button class="chip ${RKE.modo==="definir"?"on":""}" data-rk="modo" data-v="definir">🎯 Definir total</button></div>`}
+    <button class="btn" data-rk="lancar">${ed?"💾 Salvar alterações":"➕ Lançar no ranking"}</button>${ed?`<button class="btn ghost" data-rk="cancelar">Cancelar</button>`:""}</div>
+    <h3>Todos os jogadores (${l.length})</h3>${linhas}
+    <div class="painel"><h3>🧰 Ferramentas do ADM</h3>
+      <button class="btn ghost" data-rk="backup">📤 Copiar backup do ranking</button>
+      <textarea class="edit" id="rk-imp" style="min-height:90px" placeholder="Cole aqui um backup (RKBACKUP:...) para importar"></textarea>
+      <button class="btn ghost" data-rk="importar">📥 Importar backup</button>
+      <input class="campo" id="rk-nova" type="password" placeholder="Nova senha de ADM (mín. 6 caracteres)" autocomplete="new-password">
+      <button class="btn ghost" data-rk="senha">🔑 Trocar senha de ADM</button>
+      <button class="btn ghost" data-rk="zerar">🗑️ Zerar o ranking</button>
+      <button class="btn" data-rk="bloquear">🔒 Bloquear área dos ADMs</button></div>`;
+}
+const RK_BLOQ=`<div class="painel"><h3>🔐 Área dos ADMs</h3><p>Só ADMs podem lançar ou alterar pontos.</p>
+  <input class="campo" id="rk-senha" type="password" placeholder="Senha de ADM" autocomplete="off" aria-label="Senha de ADM"><button class="btn" data-rk="entrar">Entrar</button><p class="cont" id="rk-msg"></p></div>`;
+function rkRender(){
+  const sec=document.getElementById("ranking"),l=rkOrdem(),ps=rkPosicoes(l),top=l.slice(0,10);
+  sec.querySelector("#rk-top").innerHTML=top.length?top.map((x,i)=>`<div class="rk-linha ${ps[i]<=3?"pod":""}"><span class="rk-pos">${rkMedalha(ps[i])}</span><span class="rk-nome">${rkEsc(x.nome)}</span><span class="rk-pts">${x.pontos} pts</span></div>`).join(""):`<p class="cont">O ranking ainda está vazio. Os ADMs lançam os pontos por aqui.</p>`;
+  sec.querySelector("#rk-quando").textContent=RK.atualizado?"Atualizado em "+RK.atualizado:"";
+  sec.querySelector("#rk-adm").innerHTML=RKE.adm?rkAdmHTML(l,ps):RK_BLOQ;
+}
+function montarRanking(){
+  const sec=document.createElement("section");sec.id="ranking";
+  sec.innerHTML=`<div class="topo"><button class="voltar" data-ir="inicio">‹ Início</button></div>
+    <div class="centro"><h1>🏆 Ranking</h1><p class="sub">Os 10 primeiros da galera. Quem pontua mais nas brincadeiras sobe!</p></div>
+    <div id="rk-top"></div><p class="cont" id="rk-quando"></p>
+    <button class="btn" data-rk="whats">📲 Compartilhar no WhatsApp</button><button class="btn ghost" data-rk="copiar">📋 Copiar top 10</button><div id="rk-adm"></div>`;
+  document.querySelector("main").appendChild(sec);
+  const $=s=>sec.querySelector(s);
+  sec.addEventListener("input",e=>{const t=e.target;if(t.id==="rk-nome")RKE.f.nome=t.value;else if(t.id==="rk-pts")RKE.f.pts=t.value;});
+  sec.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="rk-senha"){e.preventDefault();sec.querySelector('[data-rk="entrar"]').click();}});
+  sec.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-rk]");if(!b)return;const a=b.dataset.rk,id=+b.dataset.id;
+    if(a==="copiar"||a==="whats"){
+      if(!RK.lista.length){toast("O ranking está vazio");return;}
+      if(a==="copiar")copiar(rkTexto());else window.open("https://wa.me/?text="+encodeURIComponent(rkTexto()),"_blank");return;}
+    if(a==="entrar"){
+      const m=$("#rk-msg");m.textContent="Verificando…";
+      try{if(await rkDerivar($("#rk-senha").value,RKS.salt)===RKS.hash){RKE.adm=true;rkRender();toast("Área dos ADMs liberada");}else{m.textContent="Senha incorreta.";}}
+      catch(err){m.textContent=err.message==="seguro"?"Abra o site pelo endereço https.":"Não foi possível verificar a senha.";}
+      return;}
+    if(!RKE.adm)return; // tudo abaixo é só para ADM
+    if(a==="modo"){RKE.modo=b.dataset.v;}
+    else if(a==="bloquear"){RKE.adm=false;RKE.editId=null;RKE.f={nome:"",pts:""};}
+    else if(a==="cancelar"){RKE.editId=null;RKE.f={nome:"",pts:""};}
+    else if(a==="edit"){const x=RK.lista.find(i=>i.id===id);if(x){RKE.editId=id;RKE.f={nome:x.nome,pts:String(x.pontos)};}}
+    else if(a==="del"){const x=RK.lista.find(i=>i.id===id);if(!x||!confirm("Remover "+x.nome+" do ranking?"))return;RK.lista=RK.lista.filter(i=>i.id!==id);RK.atualizado=rkStamp();rkSalvar();}
+    else if(a==="lancar"){
+      const nome=rkLimpa(RKE.f.nome),pts=Number(RKE.f.pts);
+      if(!nome){toast("Digite o nome");return;}
+      if(RKE.f.pts===""||!Number.isInteger(pts)||Math.abs(pts)>99999){toast("Pontos: use um número inteiro (até 99999)");return;}
+      const outro=RK.lista.find(x=>rkNorm(x.nome)===rkNorm(nome)&&x.id!==RKE.editId);
+      if(RKE.editId!==null){
+        if(outro){toast("Já existe alguém com esse nome");return;}
+        const x=RK.lista.find(i=>i.id===RKE.editId);if(x){x.nome=nome;x.pontos=pts;}
+        RKE.editId=null;
+      }else if(outro){outro.pontos=RKE.modo==="somar"?outro.pontos+pts:pts;}
+      else RK.lista.push({id:++rkSeq,nome,pontos:pts});
+      RK.atualizado=rkStamp();rkSalvar();RKE.f={nome:"",pts:""};toast("✅ Ranking atualizado");
+    }
+    else if(a==="backup"){copiar("RKBACKUP:"+JSON.stringify(RK));return;}
+    else if(a==="importar"){
+      try{
+        const o=JSON.parse($("#rk-imp").value.trim().replace(/^RKBACKUP:/,""));
+        const l=(o.lista||[]).filter(x=>x&&typeof x.nome==="string"&&Number.isInteger(x.pontos)).map(x=>({id:++rkSeq,nome:rkLimpa(x.nome),pontos:x.pontos})).filter(x=>x.nome);
+        if(!l.length)throw new Error("vazio");
+        if(!confirm("Substituir o ranking atual por "+l.length+" jogadores do backup?"))return;
+        RK={lista:l,atualizado:String(o.atualizado||rkStamp())};rkSalvar();toast("Backup importado");
+      }catch(err){toast("Backup inválido");return;}
+    }
+    else if(a==="senha"){
+      const n=$("#rk-nova").value;
+      if(n.length<6){toast("A senha precisa ter pelo menos 6 caracteres");return;}
+      try{const s=rkHex(crypto.getRandomValues(new Uint8Array(16)));RKS={salt:s,hash:await rkDerivar(n,s)};localStorage.setItem("rk_adm",JSON.stringify(RKS));toast("Senha de ADM trocada neste aparelho");}
+      catch(err){toast("Não foi possível trocar a senha");return;}
+    }
+    else if(a==="zerar"){if(!confirm("Zerar TODO o ranking? Isso não pode ser desfeito (copie um backup antes)."))return;RK={lista:[],atualizado:rkStamp()};rkSalvar();RKE.editId=null;}
+    rkRender();
+  });
+  rkRender();
+}
+montarRanking();
+
+/* ===== 12) NAVEGAÇÃO ===== */
 const NAV=["inicio","entrevista","raiox","roleta","detetive"];
 function ir(id){
   document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("ativa",s.id===id));
