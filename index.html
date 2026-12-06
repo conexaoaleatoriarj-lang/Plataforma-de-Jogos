@@ -105,6 +105,23 @@ select.campo{color-scheme:dark;appearance:auto}
 .rk-pos{min-width:2.2em;text-align:center;font-weight:800;font-size:1.25rem}
 .rk-nome{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rk-pts{font-weight:800;color:var(--cor-secundaria)}
+.cx-card{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:18px;background:var(--vidro);border:1px solid var(--borda);margin:10px 0}
+.cx-card.sel{border-color:var(--cor-secundaria);box-shadow:0 0 18px -8px var(--cor-secundaria)}
+.cx-card input[type=checkbox]{width:26px;height:26px;margin-top:4px;accent-color:var(--cor-secundaria);flex:none}
+.cx-card div{flex:1;min-width:0}.cx-card p{margin:.2em 0 .4em;opacity:.75;font-size:.9rem}
+.cx-gauge{position:relative;width:210px;height:210px;margin:14px auto 4px}
+.cx-gauge svg{transform:rotate(-90deg);width:100%;height:100%}
+.cx-gauge circle{fill:none;stroke-width:14;stroke-linecap:round}
+.cx-gauge .trilha{stroke:rgba(255,255,255,.12)}
+.cx-gauge .prog{stroke:url(#cxg);transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)}
+.cx-gauge .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:800}
+.cx-class{text-align:center;font-weight:800;font-size:1.25rem;margin:.2em 0 .6em}
+.cx-load{text-align:center;padding:36px 10px}.cx-load .co{font-size:3.2rem;animation:cxbat 1s ease-in-out infinite}
+@keyframes cxbat{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.cx-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 10px}.cx-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cor-primaria),var(--cor-secundaria))}
+.cx-sec{background:var(--vidro);border:1px solid var(--borda);border-radius:20px;padding:4px 16px 10px;margin:12px 0}
+.cx-sec ul{padding-left:1.2em;margin:.3em 0}.cx-sec li{margin:.35em 0}
+.cx-resp{width:100%;min-height:76px;margin:6px 0 12px;padding:12px;border-radius:14px;border:1px solid var(--borda);background:rgba(0,0,0,.3);color:inherit;font:inherit}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -116,6 +133,7 @@ select.campo{color-scheme:dark;appearance:auto}
   <p class="sub">Escolha uma brincadeira, sorteie e copie direto para o grupo do WhatsApp.</p>
   <button class="destaque" data-ir="gerador"><span>🎲</span><div><b>Gerador de Brincadeiras</b><small>Monte a programação da semana e copie para o WhatsApp</small></div></button>
   <button class="destaque" data-ir="ranking" style="margin-top:0"><span>🏆</span><div><b>Ranking da galera</b><small>Veja os 10 primeiros e compartilhe no WhatsApp</small></div></button>
+  <button class="destaque" data-ir="conexao" style="margin-top:0"><span>💘</span><div><b>Conexão Aleatória</b><small>Analisador de compatibilidade entre dois participantes</small></div></button>
   <div class="grade" id="grade"></div>
   <details>
     <summary>🔐 Código anti-manipulação</summary>
@@ -886,8 +904,8 @@ async function iaModelos(){
   const ids=(d.data||[]).map(m=>m.id).filter(id=>!/whisper|guard|tts|orpheus|playai|embed/i.test(id)).sort();
   return ids.length?ids:IA_MODELOS_PADRAO;
 }
-async function iaChat(mensagens){
-  const base={model:IA.modelo,messages:mensagens,temperature:.9,max_tokens:1800};
+async function iaChat(mensagens,maxTokens=1800,temp=.9){
+  const base={model:IA.modelo,messages:mensagens,temperature:temp,max_tokens:maxTokens};
   let d;
   try{d=await iaFetch("chat/completions",Object.assign({response_format:{type:"json_object"}},base));}
   catch(e){if(e.status!==400)throw e;d=await iaFetch("chat/completions",base);} // alguns modelos não aceitam modo JSON
@@ -1232,7 +1250,183 @@ function montarRanking(){
 }
 montarRanking();
 
-/* ===== 12) NAVEGAÇÃO ===== */
+/* ===== 13) CONEXÃO ALEATÓRIA: ANALISADOR DE COMPATIBILIDADE =====
+   Usa a mesma IA do Groq já configurada em ⚙️ Configurações (função iaChat). Perfis e histórico ficam neste aparelho. */
+const CXK="cx_dados", CX_SIGNOS=["Capricórnio","Aquário","Peixes","Áries","Touro","Gêmeos","Câncer","Leão","Virgem","Libra","Escorpião","Sagitário"], CX_CORTE=[20,19,21,20,21,21,23,23,23,23,22,22];
+let CX={perfis:[],analises:[],aba:"perfis",sel:[],form:null,atual:null,estado:"",erro:"",resp:{a:[],b:[]}}, cxSeq=Date.now();
+try{const d=JSON.parse(localStorage.getItem(CXK));if(d){CX.perfis=d.perfis||[];CX.analises=d.analises||[];}}catch(e){}
+const cxSalvar=()=>{try{localStorage.setItem(CXK,JSON.stringify({perfis:CX.perfis,analises:CX.analises.slice(0,100)}));}catch(e){toast("Não foi possível salvar neste aparelho");}};
+function cxDerivar(dm){const m=String(dm||"").trim().match(/^(\d{1,2})\/(\d{1,2})$/);if(!m)return"";const d=+m[1],i=+m[2]-1;if(i<0||i>11||d<1||d>31)return"";return CX_SIGNOS[d<CX_CORTE[i]?i:(i+1)%12];}
+const cxBase=P=>P.base||cxDerivar(P.aniv);
+const cxClasse=p=>p>=90?"CONEXÃO EXPLOSIVA 🔥":p>=75?"FORTE SINTONIA ❤️":p>=60?"PODE DAR JOGO 😉":p>=40?"MISTÉRIO NO AR 👀":"DESAFIO DE CONEXÃO 😂";
+const cxData=()=>{const o=agoraRJ();return `${o.day}/${o.month}/${o.year} às ${o.hour}:${o.minute}`;};
+const cxRegex=ps=>{const b=[...new Set(ps.map(cxBase).filter(Boolean))];return new RegExp("signo|astrolog|hor[óo]scopo|mapa astral|zod[ií]aco|\\b(ariano|taurino|geminiano|canceriano|leonino|virginiano|libriano|escorpiano|sagitariano|capricorniano|aquariano|pisciano)s?\\b"+(b.length?"|(?:^|[^A-Za-zÀ-ÿ])(?:"+b.join("|")+")(?![A-Za-zÀ-ÿ])":""),"i");};
+const cxLimpa=(s,re)=>(String(s||"").match(/[^.!?…]+[.!?…]*\s*/g)||[]).filter(x=>!re.test(x)).join("").trim();
+const cxSan=(v,re)=>Array.isArray(v)?v.map(x=>cxSan(x,re)).filter(Boolean):typeof v==="string"?cxLimpa(v,re):v;
+
+const CX_SYS=`Você é a IA do jogo recreativo “CONEXÃO ALEATÓRIA” da comunidade Conexões Aleatórias RJ (adultos 18+). Analise a compatibilidade entre duas pessoas e gere um índice recreativo de 0 a 100, com tom descontraído, divertido e respeitoso, em português do Brasil. Isto NÃO é avaliação psicológica, científica nem previsão de relacionamento.
+O índice vem de duas notas que você devolve:
+- pontos_base (0 a 70): use INTERNAMENTE o “perfil-base” de cada pessoa para interpretar tendências de personalidade, temperamento, comportamento, forma de demonstrar carinho, necessidade de atenção, sociabilidade, independência, comunicação, jeito de lidar com conflitos, necessidade de segurança ou liberdade, complementaridades e contrastes. Essa referência é estritamente interna: NUNCA escreva as palavras signo, astrologia, horóscopo, mapa astral, zodíaco, nem o nome do perfil-base, nem adjetivos derivados dele; fale apenas de comportamentos e tendências. Se um perfil-base não foi informado, dê uma nota prudente e reduza a confiança.
+- pontos_afinidades (0 a 30): cruze o que cada pessoa escreveu: gostos musicais, lazer, profissão e rotina, objetivos, situação familiar, filhos, estilo de vida, expectativas afetivas, localização e deslocamento, condições práticas de convivência, interesses em comum.
+Regras: use só as informações fornecidas e não invente nada; não apresente hipóteses como fatos; entenda textos informais, abreviações e erros de escrita; aponte pontos positivos, negativos e neutros; não confunda renda com valor pessoal nem presuma que maior renda é mais compatível; não presuma que quem tem filhos tem menos disponibilidade; não presuma compatibilidade só por proximidade geográfica; diferenças não são defeitos, podem ser complementaridade ou conflito conforme o contexto, e duas pessoas não precisam ser iguais; não faça julgamentos pessoais; não exponha dados pessoais desnecessários; cada dupla recebe uma análise específica e as notas devem ser coerentes com a justificativa, nunca números aleatórios. Se houver poucos dados, use analise_preliminar=true, confianca “baixa” e seja conservador, sem inventar.
+Perguntas personalizadas: crie de 2 a 4 perguntas para cada pessoa, específicas para esta dupla, para esclarecer lacunas ou tensões (por exemplo, se uma precisa de atenção e a outra é dispersa, pergunte como cada uma lida com presença, carinho e comunicação). Nada de questionário fixo.
+Responda SOMENTE com JSON válido neste formato (listas com 2 a 5 itens curtos; textos com 2 a 4 frases; use os nomes das pessoas; veredito com humor e personalidade, sem cara de relatório robótico):
+{"pontos_base":0,"pontos_afinidades":0,"confianca":"baixa|média|alta","analise_preliminar":false,"justificativa":"","resumo":"","pontos_conexao":[],"afinidades":[],"oferece_a_para_b":"","oferece_b_para_a":"","pontos_atencao":[],"desafios":[],"potencial":"","veredito":"","resumo_compartilhavel":"1 ou 2 frases divertidas SEM renda, filhos, família, trabalho, local de moradia ou outros dados pessoais","destaques_compartilhaveis":["2 ou 3 itens curtos e leves, sem dados pessoais"],"perguntas_a":[],"perguntas_b":[]}`;
+const cxPerfilTxt=(P,r)=>`${r}: ${P.nome}, ${P.idade} anos\nPerfil-base (interno): ${cxBase(P)||"não informado"}\nDescrição livre: ${P.texto||"(sem descrição)"}`;
+async function cxPedirIA(A,B,x){
+  let usr=`Analise a dupla abaixo.\n\n${cxPerfilTxt(A,"PESSOA A")}\n\n${cxPerfilTxt(B,"PESSOA B")}`;
+  if(x)usr+=`\n\nANÁLISE REFINADA. Notas anteriores: pontos_base ${x.pb}, pontos_afinidades ${x.pa}.\nRespostas de ${A.nome}:\n${x.ra||"(sem respostas)"}\nRespostas de ${B.nome}:\n${x.rb||"(sem respostas)"}\nReavalie as notas com as novas informações (podem subir, descer ou ficar iguais) e crie novas perguntas só se ainda restarem lacunas.`;
+  let j=null;
+  for(let t=0;t<2&&!j;t++){
+    const txt=await iaChat([{role:"system",content:CX_SYS},{role:"user",content:usr+(t?"\nATENÇÃO: responda somente com o JSON, sem texto fora dele.":"")}],2800,.7);
+    try{j=JSON.parse(txt);}catch(e){const m=txt.match(/\{[\s\S]*\}/);try{j=m?JSON.parse(m[0]):null;}catch(_){j=null;}}
+  }
+  if(!j||(j.pontos_base===undefined&&j.pontos_afinidades===undefined))throw new Error("resposta da IA fora do formato");
+  const re=cxRegex([A,B]),n=(v,mx)=>Math.max(0,Math.min(mx,Math.round(Number(v)||0))),s=v=>cxSan(v,re),l=v=>Array.isArray(v)?s(v.map(String)):[];
+  return {pb:n(j.pontos_base,70),pa:n(j.pontos_afinidades,30),conf:["baixa","média","alta"].includes(j.confianca)?j.confianca:"média",prelim:!!j.analise_preliminar,
+    just:s(j.justificativa),resumo:s(j.resumo),conexao:l(j.pontos_conexao),afin:l(j.afinidades),ab:s(j.oferece_a_para_b),ba:s(j.oferece_b_para_a),atencao:l(j.pontos_atencao),desafios:l(j.desafios),potencial:s(j.potencial),veredito:s(j.veredito),
+    share:s(j.resumo_compartilhavel),dest:l(j.destaques_compartilhaveis).slice(0,3),qa:l(j.perguntas_a).slice(0,4),qb:l(j.perguntas_b).slice(0,4)};
+}
+async function cxAnalisar(refinar){
+  const an0=refinar?CX.analises.find(x=>x.id===CX.atual):null, ida=an0?an0.a:CX.sel[0], idb=an0?an0.b:CX.sel[1];
+  const A=CX.perfis.find(p=>p.id===ida),B=CX.perfis.find(p=>p.id===idb);
+  CX.aba="analise";CX.ultimo=refinar?"refinar":"analisar";
+  if(!A||!B){CX.estado="erro";CX.erro="um dos perfis foi removido";cxRender();return;}
+  if(!iaPronta()){CX.estado="semia";cxRender();return;}
+  let x=null;
+  if(an0){const t=(P,qs,rs)=>qs.map((q,i)=>`P: ${q}\nR: ${(rs[i]||"").trim()||"(não respondeu)"}`).join("\n");x={pb:an0.r.pb,pa:an0.r.pa,ra:t(A,an0.r.qa,CX.resp.a),rb:t(B,an0.r.qb,CX.resp.b)};}
+  CX.estado="carregando";cxRender();
+  const msgs=["Lendo os dois perfis… 👀","Cruzando personalidades… 🧩","Procurando o que combina… 🎶","Pesando as diferenças… ⚖️","Escrevendo o veredito… 😏"];let i=0;
+  const iv=setInterval(()=>{const e=document.getElementById("cx-lmsg");if(e)e.textContent=msgs[++i%msgs.length];},1800);
+  try{
+    const r=await cxPedirIA(A,B,x),total=r.pb+r.pa;
+    if(an0){Object.assign(an0,{r,total,data:cxData(),refinada:true});CX.resp={a:[],b:[]};}
+    else{const an={id:++cxSeq,a:A.id,b:B.id,nomeA:A.nome,nomeB:B.nome,r,total,data:cxData(),refinada:false};CX.analises.unshift(an);CX.atual=an.id;CX.resp={a:[],b:[]};}
+    cxSalvar();CX.estado="pronto";
+  }catch(e){console.error(e);CX.estado="erro";CX.erro=iaErro(e);}
+  clearInterval(iv);cxRender();
+}
+const cxLista=(t,a)=>a.length?`<div class="cx-sec"><h3>${t}</h3><ul>${a.map(x=>`<li>${rkEsc(x)}</li>`).join("")}</ul></div>`:"";
+const cxPar=(t,p)=>p?`<div class="cx-sec"><h3>${t}</h3><p>${rkEsc(p)}</p></div>`:"";
+function cxShare(an){const r=an.r;return `💘 *CONEXÃO ALEATÓRIA* 💘\n*${an.nomeA}* ❤️ *${an.nomeB}*\n\n📊 Índice de conexão: *${an.total}%*\n${cxClasse(an.total)}\n\n${r.share||"Será que essa dupla rende? 😉"}${r.dest.length?"\n"+r.dest.map(d=>"✨ "+d).join("\n"):""}\n\n_Índice recreativo, só para diversão!_\n\n${RODAPE}`;}
+function cxCompleto(an){const r=an.r,L=a=>a.map(x=>"• "+x).join("\n");return `💘 *CONEXÃO ALEATÓRIA* 💘\n*${an.nomeA}* ❤️ *${an.nomeB}*\n📊 *${an.total}%* — ${cxClasse(an.total)}\nConfiança: ${r.conf}${r.prelim?" (análise preliminar)":""}\n\n*Resumo da dupla*\n${r.resumo}\n\n*Pontos de conexão*\n${L(r.conexao)}\n\n*Afinidades*\n${L(r.afin)}\n\n*O que um pode oferecer ao outro*\n${an.nomeA}: ${r.ab}\n${an.nomeB}: ${r.ba}\n\n*Pontos de atenção*\n${L(r.atencao)}\n\n*Desafios da convivência*\n${L(r.desafios)}\n\n*Potencial da dupla*\n${r.potencial}\n\n*Veredito da IA*\n${r.veredito}\n\n_Índice recreativo, não é avaliação psicológica nem previsão de relacionamento._\n${RODAPE}`;}
+function cxAdmBox(){return RKE.adm?`<div class="painel"><p class="cont">✅ Modo ADM ativo</p><button class="btn ghost" data-cx="bloquear">🔒 Bloquear</button></div>`:`<div class="painel"><h3>🔐 Área dos ADMs</h3><p>Perfil-base, exclusões e histórico são só para ADMs.</p><input class="campo cx-senha" type="password" placeholder="Senha de ADM" autocomplete="off" aria-label="Senha de ADM"><button class="btn" data-cx="entrar">Entrar</button><p class="cont cx-msg"></p></div>`;}
+function cxPerfisHTML(){
+  const f=CX.form,adm=RKE.adm;
+  const form=f?`<div class="painel"><h3>${f.id?"✏️ Editar perfil":"➕ Novo perfil"}</h3>
+    <input class="campo" id="cx-nome" placeholder="Nome ou apelido" maxlength="30" value="${rkEsc(f.nome)}">
+    <input class="campo" id="cx-idade" type="number" inputmode="numeric" min="18" max="99" placeholder="Idade (18 ou mais)" value="${rkEsc(f.idade)}">
+    <input class="campo" id="cx-aniv" placeholder="Aniversário (dia/mês), opcional. Ex.: 23/07" maxlength="5" inputmode="numeric" value="${rkEsc(f.aniv)}">
+    ${adm?`<select class="campo" id="cx-base" aria-label="Perfil-base (uso interno)"><option value="">Perfil-base (uso interno): automático pelo aniversário</option>${CX_SIGNOS.map(s=>`<option ${f.base===s?"selected":""}>${s}</option>`).join("")}</select>`:""}
+    <h3>Conte um pouco sobre você</h3><p class="cont" style="text-align:left">Conte um pouco sobre você! Quanto mais informações, mais interessante será a análise.</p>
+    <textarea class="edit" id="cx-texto" style="min-height:170px" placeholder="Profissão, gostos, música, objetivos, filhos, onde mora, rotina, personalidade, o que procura em alguém... Preencha só o que quiser.">${rkEsc(f.texto)}</textarea>
+    <label class="selo"><input type="checkbox" id="cx-aut" ${f.aut?"checked":""}> Tenho autorização desta pessoa para usar o perfil nas análises e compartilhar o resultado resumido no grupo.</label>
+    <button class="btn" data-cx="salvar">💾 SALVAR PERFIL</button><button class="btn ghost" data-cx="cancelar">CANCELAR</button></div>`:`<button class="btn ghost" data-cx="novo">➕ Novo perfil</button>`;
+  const cards=CX.perfis.map(p=>`<div class="cx-card ${CX.sel.includes(p.id)?"sel":""}"><input type="checkbox" data-cx="sel" data-id="${p.id}" ${CX.sel.includes(p.id)?"checked":""} aria-label="Selecionar ${rkEsc(p.nome)}"><div><b>${rkEsc(p.nome)}, ${rkEsc(p.idade)} anos</b><p>${rkEsc((p.texto||"Sem descrição ainda").slice(0,110))}${(p.texto||"").length>110?"…":""}</p><button class="mini" data-cx="editar" data-id="${p.id}">✏️ EDITAR PERFIL</button> ${adm?`<button class="mini" data-cx="del" data-id="${p.id}">🗑️</button>`:""}</div></div>`).join("")||`<p class="cont">Nenhum perfil cadastrado ainda.</p>`;
+  return `${form}<h3>Participantes (${CX.perfis.length})</h3>${cards}
+    <p class="cont">Selecione 2 participantes (${CX.sel.length}/2)</p>
+    <button class="btn" data-cx="analisar" ${CX.sel.length===2?"":"disabled"}>ANALISAR CONEXÃO ❤️</button>
+    <p class="cont">🎲 Jogo recreativo: o índice é só diversão, não é avaliação psicológica, científica nem previsão de relacionamento. Ao analisar, os textos dos dois perfis são enviados à IA da Groq.</p>
+    <details><summary>🔐 Área dos ADMs</summary>${cxAdmBox()}</details>`;
+}
+function cxAnaliseHTML(){
+  if(CX.estado==="carregando")return `<div class="cx-load"><div class="co">💘</div><h2>A IA está analisando a dupla…</h2><p class="cont" id="cx-lmsg">Lendo os dois perfis… 👀</p></div>`;
+  if(CX.estado==="semia")return `<div class="painel"><h3>🤖 Falta ligar a IA</h3><p>Este jogo usa a IA do Groq Cloud. Coloque a sua chave em Configurações para analisar as duplas.</p><button class="btn" data-ir="config">⚙️ Abrir Configurações</button></div>`;
+  if(CX.estado==="erro")return `<div class="painel"><h3>😕 Não deu certo</h3><p>${rkEsc(CX.erro)}.</p><button class="btn" data-cx="${CX.ultimo||"analisar"}">🔄 Tentar de novo</button></div>`;
+  const an=CX.analises.find(x=>x.id===CX.atual);
+  if(!an)return `<p class="cont">Escolha dois participantes na aba Perfis e toque em ANALISAR CONEXÃO.</p>`;
+  const r=an.r,bar=(t,v,m)=>`<small>${t}: ${v}/${m}</small><div class="cx-bar"><i style="width:${v/m*100}%"></i></div>`;
+  const qs=(nome,k,qa)=>qa.length?`<h3>Perguntas para ${rkEsc(nome)}</h3>`+qa.map((q,i)=>`<p>${rkEsc(q)}</p><textarea class="cx-resp" data-k="${k}" data-i="${i}" placeholder="Resposta (opcional)">${rkEsc(CX.resp[k][i]||"")}</textarea>`).join(""):"";
+  return `<div class="centro"><h2>CONEXÃO ALEATÓRIA</h2><p><b>${rkEsc(an.nomeA)}</b> ❤️ <b>${rkEsc(an.nomeB)}</b></p></div>
+    <div class="cx-gauge"><svg viewBox="0 0 200 200"><defs><linearGradient id="cxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00CFFF"/><stop offset="1" stop-color="#19E653"/></linearGradient></defs><circle class="trilha" cx="100" cy="100" r="86"/><circle class="prog" cx="100" cy="100" r="86" stroke-dasharray="540.35" stroke-dashoffset="540.35"/></svg><div class="num" id="cx-num">${an.total}%</div></div>
+    <div class="cx-class">${cxClasse(an.total)}</div>
+    <div class="cx-sec"><h3>Como chegamos nesse índice</h3>${bar("Personalidade e comportamento",r.pb,70)}${bar("Afinidades pessoais",r.pa,30)}<p>${rkEsc(r.just)}</p><p class="cont" style="text-align:left">Confiança da análise: <b>${r.conf}</b>${r.prelim?" · análise preliminar (poucos dados)":""}${an.refinada?" · refinada com as respostas":""}</p></div>
+    ${cxPar("🧾 Resumo da dupla",r.resumo)}${cxLista("🔗 Pontos de conexão",r.conexao)}${cxLista("🎵 Afinidades",r.afin)}
+    ${r.ab||r.ba?`<div class="cx-sec"><h3>🎁 O que um pode oferecer ao outro</h3>${r.ab?`<p><b>${rkEsc(an.nomeA)}:</b> ${rkEsc(r.ab)}</p>`:""}${r.ba?`<p><b>${rkEsc(an.nomeB)}:</b> ${rkEsc(r.ba)}</p>`:""}</div>`:""}
+    ${cxLista("⚠️ Pontos de atenção",r.atencao)}${cxLista("🧩 Desafios da convivência",r.desafios)}${cxPar("🚀 Potencial da dupla",r.potencial)}${cxPar("😎 Veredito da IA",r.veredito)}
+    ${r.qa.length||r.qb.length?`<div class="cx-sec"><h2>💬 Perguntas para refinar</h2><p class="cont" style="text-align:left">Responda o que quiser e a IA atualiza o percentual.</p>${qs(an.nomeA,"a",r.qa)}${qs(an.nomeB,"b",r.qb)}<button class="btn" data-cx="refinar">🔄 REFINAR ANÁLISE</button></div>`:""}
+    <button class="btn" data-cx="whats">📲 COMPARTILHAR RESUMO</button><button class="btn ghost" data-cx="copiar">📋 Copiar resumo</button>
+    ${RKE.adm?`<button class="btn ghost" data-cx="completo">📄 Copiar relatório completo (ADM)</button>`:""}<button class="btn ghost" data-cx="nova">🔁 NOVA ANÁLISE</button>
+    <p class="cont">🎲 Índice recreativo, só para diversão. O resumo compartilhado não leva renda, família nem outros dados pessoais. Análise salva no histórico dos ADMs.</p>`;
+}
+function cxHistHTML(){
+  if(!RKE.adm)return cxAdmBox();
+  const l=CX.analises.map(a=>`<div class="rk-linha"><span class="rk-nome">${rkEsc(a.nomeA)} ❤️ ${rkEsc(a.nomeB)}<br><small style="opacity:.7;font-weight:400">${a.data}</small></span><span class="rk-pts">${a.total}%</span><button class="mini" style="flex:none;width:46px" data-cx="abrir" data-id="${a.id}" aria-label="Abrir">👁️</button><button class="mini" style="flex:none;width:46px" data-cx="delan" data-id="${a.id}" aria-label="Excluir">🗑️</button></div>`).join("")||`<p class="cont">Nenhuma análise salva ainda.</p>`;
+  return `${cxAdmBox()}<h3>Histórico (${CX.analises.length})</h3>${l}`;
+}
+function cxAnimar(){
+  const an=CX.analises.find(x=>x.id===CX.atual),pg=document.querySelector("#cx-analise .prog"),num=document.getElementById("cx-num");if(!an||!pg)return;
+  const C=540.35,red=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(red){pg.style.strokeDashoffset=C*(1-an.total/100);return;}
+  num.textContent="0%";requestAnimationFrame(()=>requestAnimationFrame(()=>{pg.style.strokeDashoffset=C*(1-an.total/100);}));
+  const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/1600);num.textContent=Math.round(an.total*(1-Math.pow(1-k,3)))+"%";if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);
+}
+function cxRender(){
+  const $=s=>document.querySelector("#conexao "+s);
+  document.querySelectorAll("#conexao [data-cxaba]").forEach(a=>a.classList.toggle("on",a.dataset.cxaba===CX.aba));
+  ["perfis","analise","hist"].forEach(x=>$("#cx-"+x).hidden=x!==CX.aba);
+  $("#cx-perfis").innerHTML=cxPerfisHTML();$("#cx-analise").innerHTML=cxAnaliseHTML();$("#cx-hist").innerHTML=cxHistHTML();
+  if(CX.aba==="analise"&&CX.estado==="pronto")cxAnimar();
+}
+function montarConexao(){
+  const sec=document.createElement("section");sec.id="conexao";
+  sec.innerHTML=`<div class="topo"><button class="voltar" data-ir="inicio">‹ Início</button></div>
+    <div class="centro"><h1>💘 Conexão Aleatória</h1><p class="sub">Descubra o nível de conexão entre dois participantes!</p></div>
+    <p class="cont" style="text-align:left">Dois perfis, duas personalidades e uma inteligência artificial. Vamos descobrir se essa combinação tem tudo para dar certo ou se será um verdadeiro desafio?</p>
+    <div class="chips">${[["perfis","👥 Perfis"],["analise","💘 Análise"],["hist","🕘 Histórico (ADM)"]].map(([a,l])=>`<button class="chip" data-cxaba="${a}">${l}</button>`).join("")}</div>
+    <div id="cx-perfis"></div><div id="cx-analise" hidden></div><div id="cx-hist" hidden></div>`;
+  document.querySelector("main").appendChild(sec);
+  const campos={"cx-nome":"nome","cx-idade":"idade","cx-aniv":"aniv","cx-base":"base","cx-texto":"texto"};
+  sec.addEventListener("input",e=>{const t=e.target;
+    if(CX.form&&campos[t.id])CX.form[campos[t.id]]=t.value;
+    else if(t.classList.contains("cx-resp"))CX.resp[t.dataset.k][+t.dataset.i]=t.value;});
+  sec.addEventListener("change",e=>{const t=e.target;
+    if(t.id==="cx-aut"&&CX.form)CX.form.aut=t.checked;
+    else if(t.id==="cx-base"&&CX.form)CX.form.base=t.value;
+    else if(t.dataset.cx==="sel"){const id=+t.dataset.id;
+      if(t.checked){if(CX.sel.length>=2){toast("Escolha só dois participantes");t.checked=false;return;}CX.sel.push(id);}else CX.sel=CX.sel.filter(x=>x!==id);
+      cxRender();}});
+  sec.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("cx-senha")){e.preventDefault();e.target.parentElement.querySelector('[data-cx="entrar"]').click();}});
+  sec.addEventListener("click",async e=>{
+    const ab=e.target.closest("[data-cxaba]");if(ab){CX.aba=ab.dataset.cxaba;cxRender();return;}
+    const b=e.target.closest("[data-cx]");if(!b||b.tagName==="INPUT")return;const a=b.dataset.cx,id=+b.dataset.id;
+    if(a==="entrar"){
+      const m=b.parentElement.querySelector(".cx-msg");m.textContent="Verificando…";
+      try{if(await rkDerivar(b.parentElement.querySelector(".cx-senha").value,RKS.salt)===RKS.hash){RKE.adm=true;cxRender();if(document.getElementById("ranking"))rkRender();toast("Área dos ADMs liberada");}else m.textContent="Senha incorreta.";}
+      catch(err){m.textContent=err.message==="seguro"?"Abra o site pelo endereço https.":"Não foi possível verificar a senha.";}
+      return;}
+    if(a==="bloquear"){RKE.adm=false;if(CX.aba==="hist")CX.aba="perfis";cxRender();if(document.getElementById("ranking"))rkRender();return;}
+    if(a==="novo"){CX.form={nome:"",idade:"",aniv:"",base:"",texto:"",aut:false};}
+    else if(a==="editar"){const p=CX.perfis.find(x=>x.id===id);if(p)CX.form={...p,aut:false};}
+    else if(a==="cancelar")CX.form=null;
+    else if(a==="salvar"){
+      const f=CX.form,nome=rkLimpa(f.nome||""),idade=Number(f.idade),aniv=String(f.aniv||"").trim();
+      if(!nome){toast("Digite o nome ou apelido");return;}
+      if(!Number.isInteger(idade)||idade<18||idade>99){toast("A idade precisa ser de 18 a 99 anos");return;}
+      if(aniv&&!cxDerivar(aniv)){toast("Aniversário no formato dia/mês, ex.: 23/07");return;}
+      if(!f.aut){toast("Confirme a autorização da pessoa");return;}
+      if(CX.perfis.some(p=>rkNorm(p.nome)===rkNorm(nome)&&p.id!==f.id)){toast("Já existe um perfil com esse nome. Use EDITAR PERFIL.");return;}
+      const novo={id:f.id||++cxSeq,nome,idade,aniv,base:RKE.adm?(f.base||""):(f.base||""),texto:String(f.texto||"").trim().slice(0,2500)};
+      const i=CX.perfis.findIndex(p=>p.id===novo.id);if(i>=0)CX.perfis[i]=novo;else CX.perfis.push(novo);
+      CX.form=null;cxSalvar();toast("✅ Perfil salvo");
+    }
+    else if(a==="del"){const p=CX.perfis.find(x=>x.id===id);if(!RKE.adm||!p||!confirm("Excluir o perfil de "+p.nome+"?"))return;CX.perfis=CX.perfis.filter(x=>x.id!==id);CX.sel=CX.sel.filter(x=>x!==id);cxSalvar();}
+    else if(a==="analisar"){if(CX.sel.length!==2)return;return cxAnalisar(false);}
+    else if(a==="refinar"){if(!(CX.resp.a.concat(CX.resp.b)).some(x=>(x||"").trim())){toast("Responda pelo menos uma pergunta");return;}return cxAnalisar(true);}
+    else if(a==="nova"){CX.sel=[];CX.atual=null;CX.estado="";CX.aba="perfis";}
+    else if(a==="abrir"){CX.atual=id;CX.estado="pronto";CX.resp={a:[],b:[]};CX.aba="analise";}
+    else if(a==="delan"){if(!RKE.adm||!confirm("Excluir esta análise do histórico?"))return;CX.analises=CX.analises.filter(x=>x.id!==id);if(CX.atual===id){CX.atual=null;CX.estado="";}cxSalvar();}
+    else{const an=CX.analises.find(x=>x.id===CX.atual);if(!an)return;
+      if(a==="copiar")return copiar(cxShare(an));
+      if(a==="whats")return void window.open("https://wa.me/?text="+encodeURIComponent(cxShare(an)),"_blank");
+      if(a==="completo"&&RKE.adm)return copiar(cxCompleto(an));}
+    cxRender();
+  });
+  cxRender();
+}
+montarConexao();
+
+/* ===== 14) NAVEGAÇÃO ===== */
 const NAV=["inicio","entrevista","raiox","roleta","detetive"];
 function ir(id){
   document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("ativa",s.id===id));
